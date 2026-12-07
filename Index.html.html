@@ -1,0 +1,3201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offbeat Budapest — Interactive Activity Map &amp; Day Route Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .leaflet-container { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      transition: transform 0.15s ease;
+    }
+    .custom-pin:hover { transform: scale(1.15); }
+    .anchor-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      background: #0f172a;
+      color: #fbbf24;
+      border: 3px solid #fbbf24;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.28), 0 3px 8px rgba(0,0,0,0.4);
+    }
+    .meal-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #0d9488;
+      color: #ffffff;
+      border: 2.5px solid #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.45);
+    }
+    .plan-stop-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #e11d48;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(225, 29, 72, 0.45);
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="bg-white border-b border-slate-200 px-4 py-3 shadow-sm z-20">
+    <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Offbeat Budapest Explorer</h1>
+            <p class="text-xs text-slate-500">57 curated spots · Hotel &amp; meal anchors · Walk + Transit optimizer</p>
+          </div>
+        </div>
+        <a href="https://www.offbeatbudapest.com/budapest-city-guide/best-things-to-do/" target="_blank" rel="noopener noreferrer"
+           class="lg:hidden text-xs font-medium text-amber-700 hover:text-amber-800 underline shrink-0">Source Guide</a>
+      </div>
+
+      <!-- Home Base / Hotel Address Controls -->
+      <div class="flex flex-wrap items-center gap-2 flex-1 lg:max-w-2xl lg:justify-end">
+        <div class="relative flex-1 min-w-[210px] max-w-md">
+          <div class="flex items-center">
+            <div class="relative flex-1">
+              <i data-lucide="hotel" class="w-4 h-4 text-amber-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="address-input" type="text" placeholder="Set Hotel / Home Base (e.g. Astoria, Andrássy út 25)..."
+                     class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-100 border border-slate-200 rounded-l-lg focus:outline-none focus:bg-white focus:border-amber-500 transition" />
+            </div>
+            <button id="address-search-btn" type="button"
+                    class="px-3 py-1.5 text-sm font-medium bg-slate-900 text-white rounded-r-lg hover:bg-slate-800 transition shrink-0">
+              Set Hotel
+            </button>
+          </div>
+          <div id="address-suggestions" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-50 max-h-56 overflow-y-auto"></div>
+        </div>
+
+        <button id="gps-btn" type="button" title="Use my current GPS location as Home Base"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 rounded-lg hover:bg-amber-100 transition">
+          <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
+          <span>Use GPS</span>
+        </button>
+
+        <button id="pick-map-btn" type="button" title="Click anywhere on the map to set your Hotel / Home Base"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-white text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-100 transition">
+          <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+          <span>Pick on Map</span>
+        </button>
+
+        <button id="open-cloud-btn" type="button" title="Shared Family Cloud Sync"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-200 transition">
+          <span id="cloud-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="cloud-status-label">Local Only</span>
+        </button>
+
+        <button id="open-calendar-btn" type="button" title="View Dec 23–30 Trip Calendar"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200 rounded-lg hover:bg-teal-100 transition">
+          <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+          <span>Trip Calendar</span>
+        </button>
+
+        <button id="open-tutorial-btn" type="button" title="How to use this planner"
+                class="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Guide</span>
+        </button>
+
+        <a href="https://www.offbeatbudapest.com/budapest-city-guide/best-things-to-do/" target="_blank" rel="noopener noreferrer"
+           class="hidden xl:inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-amber-700 ml-1">
+          <span>Offbeat</span>
+          <i data-lucide="external-link" class="w-3 h-3"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Pick-Mode Banner -->
+  <div id="pick-banner" class="hidden bg-amber-500 text-white text-xs font-medium text-center py-1.5 px-4">
+    <span id="pick-banner-text">Click anywhere on the map to place your pin — or click Cancel.</span>
+    <button id="cancel-pick-btn" type="button" class="ml-2 underline font-bold">Cancel</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden max-w-[1600px] w-full mx-auto">
+
+    <!-- Left Sidebar -->
+    <aside class="w-full lg:w-[460px] bg-white border-r border-slate-200 flex flex-col lg:h-[calc(100vh-66px)] shrink-0 z-10">
+
+      <!-- Home Base Strip + Day Selector + Tabs -->
+      <div class="px-4 pt-3 pb-2 border-b border-slate-200 bg-slate-50/70 space-y-2">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-amber-200 shrink-0"></span>
+            <span class="text-slate-500 shrink-0">Home Base:</span>
+            <span id="anchor-label" class="font-semibold text-slate-800 truncate">Deák Ferenc tér (City Center)</span>
+          </div>
+          <button id="reset-anchor-btn" type="button" class="text-slate-400 hover:text-slate-700 underline shrink-0">Reset</button>
+        </div>
+
+        <!-- Dec 23–30 Trip Date Strip -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-semibold text-slate-600 flex items-center gap-1">
+              <i data-lucide="calendar" class="w-3 h-3 text-amber-600"></i>
+              <span>Trip Days (Dec 23–30)</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <select id="day-select" aria-label="Planning Day" class="hidden">
+                <option value="2026-12-23">Dec 23</option>
+                <option value="2026-12-24">Dec 24</option>
+                <option value="2026-12-25">Dec 25</option>
+                <option value="2026-12-26">Dec 26</option>
+                <option value="2026-12-27">Dec 27</option>
+                <option value="2026-12-28">Dec 28</option>
+                <option value="2026-12-29">Dec 29</option>
+                <option value="2026-12-30">Dec 30</option>
+              </select>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none font-medium text-slate-600">
+                <input id="hide-closed-chk" type="checkbox" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                <span>Hide Closed</span>
+              </label>
+            </div>
+          </div>
+          <div id="trip-date-strip" class="flex gap-1 overflow-x-auto scrollbar-thin pb-0.5"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 bg-slate-200/70 p-1 rounded-lg">
+          <button id="tab-explore" type="button"
+                  class="py-1.5 px-2 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition">
+            Explore (<span id="explore-count">0</span>)
+          </button>
+          <button id="tab-plan" type="button"
+                  class="py-1.5 px-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1">
+            <span>Day Route</span>
+            <span id="plan-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-600 text-white font-bold">0</span>
+          </button>
+          <button id="tab-chat" type="button"
+                  class="py-1.5 px-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span>AI Guide</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: EXPLORE FILTERS & LIST -->
+      <div id="panel-explore" class="flex-1 flex flex-col overflow-hidden">
+        <div class="p-3 border-b border-slate-200 space-y-2.5">
+          <!-- Keyword search -->
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="filter-search" type="text" placeholder="Filter by name, street, or Offbeat #..."
+                   class="w-full pl-9 pr-8 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-amber-500" />
+            <button id="clear-search-btn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- Neighborhood, Radius, Sort -->
+          <div class="grid grid-cols-3 gap-2">
+            <select id="filter-neighborhood" aria-label="Neighborhood"
+                    class="col-span-1 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-amber-500">
+              <option value="ALL">All Areas</option>
+            </select>
+            <select id="filter-radius" aria-label="Distance radius"
+                    class="col-span-1 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-amber-500">
+              <option value="ALL">Any Distance</option>
+              <option value="0.5">&le; 500 m</option>
+              <option value="1.5">&le; 1.5 km</option>
+              <option value="3">&le; 3.0 km</option>
+            </select>
+            <select id="filter-sort" aria-label="Sort order"
+                    class="col-span-1 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-amber-500">
+              <option value="nearest">Nearest First</option>
+              <option value="offbeat">Offbeat # Order</option>
+            </select>
+          </div>
+
+          <!-- Active Segment Target Bar (shown when Lunch or Dinner anchor is set) -->
+          <div id="explore-segment-bar" class="hidden flex items-center justify-between gap-2 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5 text-xs">
+            <span class="text-teal-900 font-medium">Add activities to:</span>
+            <select id="active-segment-select" aria-label="Target time block"
+                    class="bg-white border border-teal-300 rounded px-2 py-0.5 text-xs font-semibold text-teal-900 focus:outline-none">
+              <option value="morning">Morning (Before Lunch)</option>
+              <option value="afternoon">Afternoon (Lunch → Dinner)</option>
+              <option value="evening">Evening (After Dinner)</option>
+            </select>
+          </div>
+
+          <!-- Activity Type Pills -->
+          <div id="category-pills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Activity Cards -->
+        <div id="activity-list" class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-2.5"></div>
+      </div>
+
+      <!-- TAB 2: DAY ROUTE PLANNER -->
+      <div id="panel-plan" class="hidden flex-1 flex flex-col overflow-hidden">
+        <!-- Meal / Anchor Setup -->
+        <div class="p-3 border-b border-slate-200 bg-teal-50/40 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="utensils" class="w-3.5 h-3.5 text-teal-600"></i>
+              <span>Day Anchors (Lunch &amp; Dinner)</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-1.5 text-xs">
+            <!-- Lunch Anchor -->
+            <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">
+              <span class="px-1.5 py-0.5 rounded bg-teal-600 text-white text-[10px] font-bold shrink-0">Lunch</span>
+              <input id="lunch-input" type="text" placeholder="Search lunch spot or address..."
+                     class="flex-1 min-w-0 text-xs bg-transparent focus:outline-none" />
+              <button id="lunch-set-btn" type="button" class="px-2 py-0.5 bg-slate-900 text-white rounded text-[11px] font-medium hover:bg-slate-800">Set</button>
+              <button id="lunch-pick-btn" type="button" title="Pick Lunch on Map" class="p-1 text-slate-500 hover:text-teal-700">
+                <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="lunch-clear-btn" type="button" title="Clear Lunch" class="hidden p-1 text-slate-400 hover:text-rose-600">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <!-- Dinner Anchor -->
+            <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">
+              <span class="px-1.5 py-0.5 rounded bg-teal-800 text-white text-[10px] font-bold shrink-0">Dinner</span>
+              <input id="dinner-input" type="text" placeholder="Search dinner spot or address..."
+                     class="flex-1 min-w-0 text-xs bg-transparent focus:outline-none" />
+              <button id="dinner-set-btn" type="button" class="px-2 py-0.5 bg-slate-900 text-white rounded text-[11px] font-medium hover:bg-slate-800">Set</button>
+              <button id="dinner-pick-btn" type="button" title="Pick Dinner on Map" class="p-1 text-slate-500 hover:text-teal-700">
+                <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="dinner-clear-btn" type="button" title="Clear Dinner" class="hidden p-1 text-slate-400 hover:text-rose-600">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <div id="meal-suggestions" class="hidden bg-white border border-slate-200 rounded-lg shadow-lg max-h-40 overflow-y-auto"></div>
+          <div class="flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-600 flex-wrap">
+            <span class="font-semibold text-slate-700">Hotel Stops:</span>
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input id="break-after-lunch-chk" type="checkbox" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+              <span>After Lunch</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input id="break-before-dinner-chk" type="checkbox" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+              <span>Before Dinner</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input id="return-hotel-chk" type="checkbox" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+              <span>End of Day</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Route Summary & Optimize -->
+        <div class="p-3 border-b border-slate-200 bg-rose-50/40 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div id="plan-day-title" class="text-xs font-semibold text-slate-700">Smart Walk + Transit Sequence</div>
+              <div id="plan-summary" class="text-xs text-slate-500 mt-0.5">0 stops · 0.0 km · 0 min</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="optimize-plan-btn" type="button" title="Optimize stop order within each time block"
+                      class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-100 transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+                <span>Optimize</span>
+              </button>
+              <button id="share-plan-btn" type="button" title="Share itinerary via text, Google Maps link, or browser code"
+                      class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition">
+                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                <span>Share</span>
+              </button>
+              <button id="clear-plan-btn" type="button"
+                      class="px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 rounded-lg transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <a id="gmaps-full-route-btn" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer"
+               class="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm opacity-50 pointer-events-none">
+              <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+              <span>Open Full Route in Google Maps</span>
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+            <select id="gmaps-mode" aria-label="Travel & Optimize Mode"
+                    class="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:outline-none">
+              <option value="auto">Walk + Transit</option>
+              <option value="auto_uber">Walk + Uber/Car</option>
+              <option value="walking">Walk Only</option>
+              <option value="transit">Transit Only</option>
+              <option value="driving">Uber / Car Only</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Sequenced Itinerary -->
+        <div id="plan-list" class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-2"></div>
+
+        <!-- Suggested Next Nearby -->
+        <div class="border-t border-slate-200 bg-slate-50 p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="footprints" class="w-3.5 h-3.5 text-amber-600"></i>
+              <span id="next-suggest-label">Closest Next Stops</span>
+            </span>
+          </div>
+          <div id="next-suggestions" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: AI TRIP ASSISTANT -->
+      <div id="panel-chat" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="px-3 py-2 border-b border-slate-200 bg-amber-50/60 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs text-slate-700 flex items-center gap-1.5 min-w-0">
+              <span id="ai-mode-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+              <span id="ai-mode-label" class="font-bold text-slate-900 truncate">Local AI</span>
+              <span class="text-[11px] text-slate-500 truncate">· Route &amp; Web Search</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="toggle-ai-key-btn" type="button" class="text-[11px] font-semibold text-amber-800 hover:text-amber-900 underline">API Key</button>
+              <button id="chat-clear-btn" type="button" class="text-[11px] text-slate-500 hover:text-slate-800 underline">Clear</button>
+            </div>
+          </div>
+          <div id="ai-key-box" class="hidden bg-white border border-amber-200 rounded-lg p-2 space-y-1.5 text-[11px]">
+            <div class="text-slate-600">
+              Paste a free <strong>Gemini API key</strong> (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline text-amber-700">aistudio.google.com/apikey</a>) to enable <strong>live Google Search</strong> &amp; frontier AI planning. Stored only in your browser.
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="gemini-key-input" type="password" placeholder="AIza..."
+                     class="flex-1 px-2 py-1 border border-slate-300 rounded text-xs focus:outline-none focus:border-amber-500" />
+              <button id="save-gemini-key-btn" type="button" class="px-2.5 py-1 bg-slate-900 text-white rounded font-semibold hover:bg-slate-800">Save</button>
+              <button id="clear-gemini-key-btn" type="button" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded font-semibold">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="chat-messages" class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-2.5 bg-slate-50/40"></div>
+
+        <!-- Quick Prompts -->
+        <div class="px-3 py-2 border-t border-slate-200 bg-white space-y-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-prompt="Find open coffee shops or snacks near our planned route today" class="chat-chip px-2 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-medium text-slate-700 transition">☕ Coffee near route</button>
+            <button type="button" data-prompt="Check Christmas holiday hours (Dec 24–26) for our planned stops" class="chat-chip px-2 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-medium text-slate-700 transition">🎄 Holiday hours</button>
+            <button type="button" data-prompt="Suggest a wine bar or cocktail spot open late near dinner" class="chat-chip px-2 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-medium text-slate-700 transition">🍷 Bar near dinner</button>
+            <button type="button" data-prompt="Suggest refinements to improve today's route flow" class="chat-chip px-2 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-medium text-slate-700 transition">✨ Refine route</button>
+          </div>
+          <form id="chat-form" class="flex items-center gap-1.5">
+            <input id="chat-input" type="text" placeholder="Ask to add any place, remove, optimize, or advise..."
+                   class="flex-1 px-3 py-1.5 text-xs bg-slate-100 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-amber-500" />
+            <button type="submit"
+                    class="px-3 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-lg hover:bg-slate-800 transition shrink-0">
+              Send
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Map Container -->
+    <section class="relative flex-1 h-[500px] lg:h-[calc(100vh-66px)] bg-slate-200">
+      <div id="map" class="w-full h-full"></div>
+
+      <!-- Map Overlay Controls -->
+      <div class="absolute top-3 right-3 z-[400] flex flex-col gap-2">
+        <div class="bg-white/95 backdrop-blur rounded-lg shadow-md border border-slate-200 p-1 flex text-xs font-medium">
+          <button id="layer-street-btn" type="button" class="px-2.5 py-1 rounded bg-slate-900 text-white transition">Street</button>
+          <button id="layer-topo-btn" type="button" class="px-2.5 py-1 rounded text-slate-700 hover:bg-slate-100 transition">Topo</button>
+        </div>
+        <button id="fit-bounds-btn" type="button"
+                class="bg-white/95 backdrop-blur rounded-lg shadow-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+          <span>Fit View</span>
+        </button>
+      </div>
+
+      <!-- Compact Legend -->
+      <div class="hidden sm:flex absolute bottom-4 left-3 z-[400] bg-white/95 backdrop-blur rounded-lg shadow-md border border-slate-200 px-3 py-2 text-[11px] text-slate-600 items-center gap-3 flex-wrap max-w-[90%]">
+        <span class="font-semibold text-slate-800">Key:</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-900 border border-amber-400"></span> Hotel</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span> Lunch/Dinner</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Activity Stop</span>
+        <span class="text-slate-400">|</span>
+        <span class="text-slate-500">Dashed = Walk (&le;1.2 km) · Solid = Transit (&gt;1.2 km)</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Share / Import Modal -->
+  <div id="share-modal" class="hidden fixed inset-0 z-[1100] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="share-2" class="w-4 h-4 text-amber-600"></i>
+          <h2 class="text-sm font-bold text-slate-900">Share or Import Itinerary</h2>
+        </div>
+        <button id="close-share-modal-btn" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto scrollbar-thin space-y-4 text-xs">
+        <!-- 1. Share via Text + Google Maps -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="share-text-area" class="font-bold text-slate-800">1. Send via Text / WhatsApp (with Google Maps link)</label>
+            <div class="flex items-center gap-1.5">
+              <a id="sms-share-link" href="sms:" class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold hover:bg-emerald-100 transition">Text (SMS)</a>
+              <button id="copy-text-btn" type="button" class="px-2.5 py-1 rounded-md bg-slate-900 text-white font-semibold hover:bg-slate-800 transition">Copy Text</button>
+            </div>
+          </div>
+          <textarea id="share-text-area" rows="6" readonly
+                    class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 font-mono focus:outline-none"></textarea>
+        </div>
+
+        <!-- 2. Open in Another Browser -->
+        <div class="space-y-1.5 pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <label for="share-code-input" class="font-bold text-slate-800">2. Open in Another Browser (Share Code &amp; Link)</label>
+            <div class="flex items-center gap-1.5">
+              <button id="copy-link-btn" type="button" class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-900 border border-amber-200 font-semibold hover:bg-amber-100 transition">Copy Link</button>
+              <button id="copy-code-btn" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-200 font-semibold hover:bg-slate-200 transition">Copy Code</button>
+            </div>
+          </div>
+          <input id="share-code-input" type="text" readonly
+                 class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-600 font-mono focus:outline-none" />
+          <p class="text-[11px] text-slate-500">Send the <strong>Link</strong> (if hosted online) or paste the <strong>OBP1:</strong> code into a text so someone else can load your exact stops, hotel &amp; meal anchors below.</p>
+        </div>
+
+        <!-- 3. Import Itinerary -->
+        <div class="space-y-1.5 pt-2 border-t border-slate-200">
+          <label for="import-code-input" class="font-bold text-slate-800">3. Load a Shared Itinerary Code or Link</label>
+          <div class="flex items-center gap-2">
+            <input id="import-code-input" type="text" placeholder="Paste OBP1:... code or #plan=... URL here"
+                   class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-amber-500" />
+            <button id="import-plan-btn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700 transition shrink-0">Load</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trip Calendar Overview Modal (Dec 23-30) -->
+  <div id="calendar-modal" class="hidden fixed inset-0 z-[1100] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="calendar-days" class="w-4 h-4 text-teal-600"></i>
+            <span>Budapest Trip Calendar · Dec 23–30, 2026</span>
+          </h2>
+          <p class="text-xs text-slate-500">High-level view of your hotel, meal reservations &amp; daily routes (pre-loaded from Grace's Eastern Euro Trip 2026 sheet)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="reload-grace-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold hover:bg-teal-100 transition">
+            Reload Grace's Anchors
+          </button>
+          <button id="close-calendar-modal-btn" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div id="calendar-grid" class="p-4 overflow-y-auto scrollbar-thin grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50"></div>
+    </div>
+  </div>
+
+  <!-- First-Time User Tutorial Modal -->
+  <div id="tutorial-modal" class="hidden fixed inset-0 z-[1150] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-xl w-full overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold">Welcome to Offbeat Budapest Explorer</h2>
+            <p class="text-[11px] text-slate-300">Quick 30-second guide for planning our Dec 23–30 trip</p>
+          </div>
+        </div>
+        <button id="close-tutorial-x" type="button" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs text-slate-700">
+        <div class="flex gap-3 items-start">
+          <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center shrink-0">1</span>
+          <div><strong class="text-slate-900">Switch Trip Days (Dec 23–30):</strong> Use the date strip in the sidebar to view each day's route, or click <strong>Trip Calendar</strong> at the top for an 8-day overview.</div>
+        </div>
+        <div class="flex gap-3 items-start">
+          <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center shrink-0">2</span>
+          <div><strong class="text-slate-900">Filter Spots &amp; Check Hours:</strong> Filter by neighborhood, activity type, or distance from <strong>Hotel Corinthia</strong>. Toggle <strong>Hide Closed</strong> to skip places closed on that day.</div>
+        </div>
+        <div class="flex gap-3 items-start">
+          <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center shrink-0">3</span>
+          <div><strong class="text-slate-900">Meal Anchors &amp; Smart Optimize:</strong> Dinner reservations from Grace's sheet (Déryné, Dobrumba, Szaletly) and Széchenyi Baths are pre-loaded. Add spots, choose <strong>Walk + Transit</strong> or <strong>Walk + Uber/Car</strong>, and click <strong>Optimize</strong>.</div>
+        </div>
+        <div class="flex gap-3 items-start">
+          <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center shrink-0">4</span>
+          <div><strong class="text-slate-900">Share &amp; Navigate:</strong> Click <strong>Share</strong> in the Day Route tab to text a Google Maps link or browser code, or use <strong>Open Full Route in Google Maps</strong> on your phone.</div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <span class="text-[11px] text-slate-500">Your edits save automatically in your browser.</span>
+        <button id="close-tutorial-btn" type="button" class="px-4 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 transition">
+          Got it, Let's Explore!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Family Cloud Sync Modal -->
+  <div id="cloud-modal" class="hidden fixed inset-0 z-[1120] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-4 h-4 text-emerald-600"></i>
+          <h2 class="text-sm font-bold text-slate-900">Shared Family Live Sync (Firebase)</h2>
+        </div>
+        <button id="close-cloud-modal-btn" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto scrollbar-thin space-y-3.5 text-xs">
+        <p class="text-slate-600 leading-relaxed">
+          Connect a free <strong>Firebase Realtime Database</strong> so everyone in your family edits the exact same live Budapest itinerary from their phone or laptop—even after you push app updates.
+        </p>
+
+        <div class="space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div>
+            <label for="cloud-db-url" class="block font-semibold text-slate-700 mb-1">Firebase Database URL</label>
+            <input id="cloud-db-url" type="url" placeholder="https://your-trip-default-rtdb.firebaseio.com"
+                   class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="cloud-room-id" class="block font-semibold text-slate-700 mb-1">Trip Room ID</label>
+              <input id="cloud-room-id" type="text" value="budapest-2026"
+                     class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="cloud-user-name" class="block font-semibold text-slate-700 mb-1">Your Name</label>
+              <input id="cloud-user-name" type="text" placeholder="e.g. Brady or Grace"
+                     class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button id="cloud-connect-btn" type="button" class="flex-1 py-1.5 px-3 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition">
+              Connect &amp; Sync Now
+            </button>
+            <button id="cloud-disconnect-btn" type="button" class="hidden py-1.5 px-3 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold hover:bg-rose-100 transition">
+              Disconnect
+            </button>
+          </div>
+          <div id="cloud-last-sync" class="text-[11px] text-slate-500">Status: Not connected (saving locally in browser)</div>
+        </div>
+
+        <div id="cloud-invite-box" class="hidden space-y-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+          <div class="font-bold text-emerald-900">Invite Family (1-Tap Auto-Connect Link)</div>
+          <p class="text-[11px] text-emerald-800">Send this link to Grace &amp; your family. Opening it connects their browser straight to your shared trip:</p>
+          <button id="copy-cloud-invite-btn" type="button" class="w-full py-1.5 px-3 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800 transition">
+            Copy Family Sync Link
+          </button>
+        </div>
+
+        <details class="bg-white border border-slate-200 rounded-xl p-3">
+          <summary class="cursor-pointer font-bold text-slate-800">How to get a free Firebase URL (60 seconds)</summary>
+          <ol class="mt-2 space-y-1 list-decimal list-inside text-slate-600 leading-relaxed">
+            <li>Go to <strong>console.firebase.google.com</strong> and click <strong>Add project</strong>.</li>
+            <li>In the left menu, open <strong>Build → Realtime Database</strong> and click <strong>Create Database</strong>.</li>
+            <li>Choose <strong>Start in test mode</strong> (you can restrict rules after your trip).</li>
+            <li>Copy the <code>https://...-rtdb.firebaseio.com</code> URL at the top and paste it above.</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-[1000] bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg transition-opacity"></div>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED DATASET WITH GOOGLE MAPS HOURS & PLACE LINKS
+    // =========================================================================
+    const CATEGORIES = {
+      'Sights & History':     { color: '#b45309', short: 'Sights' },
+      'Museums & Art':        { color: '#7c3aed', short: 'Museums' },
+      'Food & Markets':       { color: '#059669', short: 'Food' },
+      'Cafés & Bars':         { color: '#db2777', short: 'Cafés/Bars' },
+      'Baths & Outdoors':     { color: '#0284c7', short: 'Baths/Parks' },
+      'Music & Culture':      { color: '#4f46e5', short: 'Music' },
+      'Architecture & Walks': { color: '#0d9488', short: 'Walks' },
+      'Transit & Quirky':     { color: '#ea580c', short: 'Transit/Quirky' }
+    };
+
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const ALL_24H = { Mon: 'Open 24h', Tue: 'Open 24h', Wed: 'Open 24h', Thu: 'Open 24h', Fri: 'Open 24h', Sat: 'Open 24h', Sun: 'Open 24h' };
+    const daily = (str) => ({ Mon: str, Tue: str, Wed: str, Thu: str, Fri: str, Sat: str, Sun: str });
+    const tueSun = (str) => ({ Mon: 'Closed', Tue: str, Wed: str, Thu: str, Fri: str, Sat: str, Sun: str });
+
+    const ACTIVITIES = [
+      { id: '1', num: 1, title: 'Matthias Church & Plague Column', neighborhood: 'Castle Hill & Buda (I)', category: 'Sights & History', address: 'Szentháromság tér 2, 1014', lat: 47.50194, lng: 19.03417, mapUrl: 'https://maps.google.com/maps?cid=7120316958362913493', hours: daily('9 AM–5 PM'), summary: 'Hungary’s historic Gothic Revival coronation church with colorful Zsolnay roof tiles and the late-Baroque Plague Column behind it.' },
+      { id: '2', num: 2, title: "Fisherman's Bastion", neighborhood: 'Castle Hill & Buda (I)', category: 'Sights & History', address: 'Szentháromság tér, 1014', lat: 47.50270, lng: 19.03440, mapUrl: 'https://maps.google.com/maps?cid=3397469662292958790', hours: ALL_24H, hoursNote: 'Terraces open 24h; upper lookout ticketed daytime.', summary: 'Fairy-tale 19th-century neo-Romanesque lookout terraces offering sweeping panoramas over the Danube and Pest.' },
+      { id: '3', num: 3, title: 'Hungarian National Gallery', neighborhood: 'Castle Hill & Buda (I)', category: 'Museums & Art', address: 'Szent György tér 2 (Buda Castle)', lat: 47.496228, lng: 19.039773, mapUrl: 'https://maps.google.com/maps?cid=3450571415413343693', hours: tueSun('10 AM–6 PM'), summary: 'Hungarian art from Gothic triptychs to Vera Molnár inside Buda Castle; ticket includes access to the panoramic cupola.' },
+      { id: '4', num: 4, title: 'Museum of Fine Arts (Szépművészeti)', neighborhood: 'City Park & Zugló (XIV)', category: 'Museums & Art', address: "Dózsa György út 41 (Heroes' Square)", lat: 47.51587, lng: 19.07678, mapUrl: 'https://maps.google.com/maps?cid=1966867525584544569', hours: tueSun('10 AM–5:30 PM'), summary: 'World-class old masters collection (Raphael, El Greco, Bruegel, Velázquez, Goya) anchoring Heroes’ Square.' },
+      { id: '5', num: 5, title: 'Hungarian Parliament Building', neighborhood: 'Lipótváros & Belváros (V)', category: 'Sights & History', address: 'Kossuth Lajos tér 1-3, 1055', lat: 47.50694, lng: 19.04556, mapUrl: 'https://maps.google.com/maps?cid=3756321742160596846', hours: daily('8 AM–6 PM'), hoursNote: 'Guided tour booking required for entry.', summary: 'Monumental 691-room Gothic Revival landmark on the Danube; 45-minute guided tours showcase the lavish interior.' },
+      { id: '6', num: 6, title: 'Andrássy Avenue', neighborhood: 'Terézváros & Andrássy (VI)', category: 'Architecture & Walks', address: 'Andrássy út, 1061–1062', lat: 47.50620, lng: 19.06280, hours: ALL_24H, summary: '2.3 km UNESCO grand boulevard connecting downtown with Heroes’ Square, lined with palazzos, embassies, and cafés.' },
+      { id: '7a', num: 7, title: 'Széchenyi Thermal Bath', neighborhood: 'City Park & Zugló (XIV)', category: 'Baths & Outdoors', address: 'Állatkerti krt. 9-11, 1146', lat: 47.51861, lng: 19.08194, mapUrl: 'https://maps.google.com/maps?cid=14681949227417674770', hours: { Mon: '7 AM–8 PM', Tue: '7 AM–8 PM', Wed: '7 AM–8 PM', Thu: '7 AM–8 PM', Fri: '7 AM–10 PM', Sat: '8 AM–8 PM', Sun: '8 AM–8 PM' }, summary: 'Grand neo-Baroque thermal complex with 15 indoor and 3 outdoor pools in City Park. (Note: Gellért Bath is closed until 2029.)' },
+      { id: '7b', num: 7, title: 'Rudas Thermal Bath', neighborhood: 'Castle Hill & Buda (I)', category: 'Baths & Outdoors', address: 'Döbrentei tér 9, 1013', lat: 47.4890917, lng: 19.0478667, mapUrl: 'https://maps.google.com/maps?cid=16360560525800700026', hours: { Mon: '6 AM–10 PM', Tue: '6 AM–8 PM', Wed: '6 AM–8 PM', Thu: '6 AM–8 PM', Fri: '6 AM–8 PM, 10 PM–3 AM', Sat: '6 AM–8 PM, 10 PM–3 AM', Sun: '6 AM–8 PM' }, summary: 'Atmospheric 16th-century Ottoman Turkish hammam with an octagonal dome pool and a modern rooftop Danube-view tub.' },
+      { id: '8', num: 8, title: 'Hungarian National Museum', neighborhood: 'Palace Quarter & Józsefváros (VIII)', category: 'Museums & Art', address: 'Múzeum krt. 14-16, 1088', lat: 47.49111, lng: 19.06278, mapUrl: 'https://maps.google.com/maps?cid=14518905287434002296', hours: tueSun('10 AM–6 PM'), summary: 'Hungary’s oldest museum (1802) tracing Carpathian Basin history plus the late-Roman Seuso silver treasure.' },
+      { id: '9', num: 9, title: "St. Stephen's Basilica", neighborhood: 'Lipótváros & Belváros (V)', category: 'Sights & History', address: 'Szent István tér 1, 1051', lat: 47.500833, lng: 19.053889, mapUrl: 'https://maps.google.com/maps?cid=15943583449437158603', hours: { Mon: '9 AM–5:15 PM', Tue: '9 AM–5:15 PM', Wed: '9 AM–5:15 PM', Thu: '9 AM–5:15 PM', Fri: '9 AM–5:15 PM', Sat: '9 AM–5:15 PM', Sun: '12:30–5:15 PM' }, summary: 'Budapest’s largest church, designed by Miklós Ybl; take the elevator or stairs to the dome for 360° city views.' },
+      { id: '10', num: 10, title: "Heroes' Square (Hősök tere)", neighborhood: 'City Park & Zugló (XIV)', category: 'Sights & History', address: 'Hősök tere, 1146', lat: 47.51500, lng: 19.07778, hours: ALL_24H, summary: 'Millennium Monument colonnades and bronze Hungarian chieftains celebrating 1,000 years of Hungary.' },
+      { id: '11', num: 11, title: 'Dohány Street Synagogue & Triangle', neighborhood: 'Jewish Quarter (VII)', category: 'Sights & History', address: 'Dohány utca 2, 1074', lat: 47.49583, lng: 19.06083, mapUrl: 'https://maps.google.com/maps?cid=4695195454765303304', hours: { Mon: '10 AM–4 PM', Tue: '10 AM–4 PM', Wed: '10 AM–4 PM', Thu: '10 AM–4 PM', Fri: '10 AM–2 PM', Sat: 'Closed', Sun: '10 AM–4 PM' }, summary: 'Europe’s largest synagogue (1859), anchoring the Jewish Quarter’s "synagogue triangle" with Rumbach and Kazinczy.' },
+      { id: '12', num: 12, title: 'Shoes on the Danube Bank', neighborhood: 'Lipótváros & Belváros (V)', category: 'Sights & History', address: 'Id. Antall József rkp., 1054', lat: 47.5039028, lng: 19.0447833, hours: ALL_24H, summary: 'Poignant bronze shoe sculptures along the riverbank honoring Budapest Holocaust victims murdered in 1944–1945.' },
+      { id: '13', num: 13, title: 'City Park (Városliget)', neighborhood: 'City Park & Zugló (XIV)', category: 'Baths & Outdoors', address: 'Városliget, 1146', lat: 47.51389, lng: 19.08472, hours: ALL_24H, summary: 'Reinvented green park home to Vajdahunyad Castle, Széchenyi Baths, modern architecture, and the city’s top playground.' },
+      { id: '14', num: 14, title: 'Museum of Ethnography', neighborhood: 'City Park & Zugló (XIV)', category: 'Museums & Art', address: 'Dózsa György út 35, 1146', lat: 47.51150, lng: 19.08140, mapUrl: 'https://maps.google.com/maps?cid=1311647540591065021', hours: tueSun('10 AM–6 PM'), hoursNote: 'Roof garden accessible even when galleries are closed.', summary: 'Striking parabola-shaped building with a walkable roof garden and progressive global & Hungarian folk exhibitions.' },
+      { id: '16', num: 16, title: 'House of Music Hungary', neighborhood: 'City Park & Zugló (XIV)', category: 'Music & Culture', address: 'Olof Palme sétány 3, 1146', lat: 47.512635, lng: 19.081858, mapUrl: 'https://maps.google.com/maps?cid=121656951985616416', hours: { Mon: 'Closed', Tue: 'Closed', Wed: '10 AM–6 PM', Thu: '10 AM–6 PM', Fri: '10 AM–8 PM', Sat: '10 AM–8 PM', Sun: '10 AM–6 PM' }, summary: 'Sou Fujimoto’s glass-and-canopy masterpiece with interactive music history halls, sound dome, and listening library.' },
+      { id: '17', num: 17, title: 'M1 Millennium Underground', neighborhood: 'Terézváros & Andrássy (VI)', category: 'Transit & Quirky', address: 'Andrássy út (Opera / Bajcsy stations)', lat: 47.50295, lng: 19.05750, hours: daily('4:30 AM–11:30 PM'), summary: 'Continental Europe’s oldest subway (1896), running just below Andrássy Avenue in charmingly undersized yellow cars.' },
+      { id: '18', num: 18, title: 'Legenda Danube River Cruise', neighborhood: 'Lipótváros & Belváros (V)', category: 'Transit & Quirky', address: 'Vigadó tér Dock 7, 1051', lat: 47.49590, lng: 19.04950, mapUrl: 'https://maps.google.com/maps?cid=1119721980655497792', hours: daily('9 AM–10 PM'), summary: 'One-hour sightseeing boat gliding past Parliament, Buda Castle, Chain Bridge, and Margaret Island.' },
+      { id: '19', num: 19, title: 'Liszt Ferenc Academy of Music', neighborhood: 'Terézváros & Andrássy (VI)', category: 'Music & Culture', address: 'Liszt Ferenc tér 8, 1061', lat: 47.5032472, lng: 19.0645167, mapUrl: 'https://maps.google.com/maps?cid=1667621101770731519', hours: daily('2 PM–6 PM'), hoursNote: 'Box office/tours 2–6 PM; evening concerts vary.', summary: 'Art Nouveau concert hall gem for classical performances; pair with nearby Budapest Music Center or Jedermann for jazz.' },
+      { id: '20', num: 20, title: 'Liberty Statue & Gellért Hill', neighborhood: 'Újbuda & Gellért Hill (XI)', category: 'Baths & Outdoors', address: 'Gellért Hill, 1118', lat: 47.48639, lng: 19.04806, hours: ALL_24H, summary: '20-minute city-center hillside hike to 360° panoramic views and the 1947 Liberty Statue.' },
+      { id: '21', num: 21, title: 'Robert Capa Photography Center', neighborhood: 'Terézváros & Andrássy (VI)', category: 'Museums & Art', address: 'Nagymező utca 8, 1065', lat: 47.50220, lng: 19.06110, mapUrl: 'https://maps.google.com/maps?cid=3541283091366113695', hours: { Mon: 'Closed', Tue: '1–6 PM', Wed: '1–6 PM', Thu: '1–6 PM', Fri: '1–6 PM', Sat: '10 AM–6 PM', Sun: '10 AM–6 PM' }, summary: 'Permanent exhibition of 140 Robert Capa photos, André Kertész works, Rippl-Rónai stained glass, and a great café.' },
+      { id: '22a', num: 22, title: 'Ráth György-villa (Art Nouveau)', neighborhood: 'Jewish Quarter (VII)', category: 'Museums & Art', address: 'Városligeti fasor 12, 1068', lat: 47.508567, lng: 19.074564, mapUrl: 'https://maps.google.com/maps?cid=11405767692924578921', hours: tueSun('10 AM–6 PM'), summary: 'Intimate villa showcasing the Art Nouveau collection of the Museum of Applied Arts.' },
+      { id: '22b', num: 22, title: 'Zwack Unicum Museum', neighborhood: 'Ferencváros (IX)', category: 'Food & Markets', address: 'Dandár utca 1, 1095', lat: 47.47581, lng: 19.06983, mapUrl: 'https://maps.google.com/maps?cid=16473094901625299607', hours: { Mon: '10 AM–6 PM', Tue: '10 AM–6 PM', Wed: '10 AM–6 PM', Thu: '10 AM–6 PM', Fri: '10 AM–6 PM', Sat: '10 AM–6 PM', Sun: 'Closed' }, summary: 'Museum dedicated to Hungary’s iconic 40-herb liqueur, complete with historic cellar and tasting.' },
+      { id: '24', num: 24, title: 'Great Market Hall', neighborhood: 'Ferencváros (IX)', category: 'Food & Markets', address: 'Vámház körút 1-3, 1093', lat: 47.48667, lng: 19.05889, mapUrl: 'https://maps.google.com/maps?cid=11568679947849051852', hours: { Mon: '6 AM–6 PM', Tue: '6 AM–6 PM', Wed: '6 AM–6 PM', Thu: '6 AM–6 PM', Fri: '6 AM–6 PM', Sat: '6 AM–4 PM', Sun: '10 AM–4 PM' }, summary: 'Budapest’s largest 1897 steel-framed indoor produce market; stick to ground floor & basement for paprika, salami, and pickles.' },
+      { id: '26', num: 26, title: 'Hunyadi tér Market Hall (Lángos)', neighborhood: 'Terézváros & Andrássy (VI)', category: 'Food & Markets', address: 'Hunyadi tér 4-5, 1067', lat: 47.506267, lng: 19.064660, mapUrl: 'https://maps.google.com/maps?cid=1140853754893204104', hours: { Mon: 'Outdoor stalls', Tue: 'Outdoor stalls', Wed: 'Outdoor stalls', Thu: 'Outdoor stalls', Fri: 'Outdoor stalls', Sat: 'Outdoor stalls', Sun: 'Closed' }, hoursNote: 'Market hall building temporarily closed for renovation; outdoor stalls operate on the square.', summary: 'Beloved neighborhood market hall and Offbeat favorite for fresh, crispy-chewy lángos topped with sour cream and cheese.' },
+      { id: '28', num: 28, title: 'Auguszt Pastry Shop (Fény utca)', neighborhood: 'Buda Hills & Rózsadomb (II/XII)', category: 'Cafés & Bars', address: 'Fény utca 8, 1024', lat: 47.509367, lng: 19.024958, mapUrl: 'https://maps.google.com/maps?cid=68624292596457575', hours: { Mon: 'Closed', Tue: '10 AM–6 PM', Wed: '10 AM–6 PM', Thu: '10 AM–6 PM', Fri: '10 AM–6 PM', Sat: '9 AM–6 PM', Sun: 'Closed' }, summary: 'Classic Hungarian cukrászda tradition serving Dobos and Esterházy torte beside the Fény Street Market.' },
+      { id: '30', num: 30, title: 'Time Out Market (Corvin Palace)', neighborhood: 'Palace Quarter & Józsefváros (VIII)', category: 'Food & Markets', address: 'Blaha Lujza tér 1, 1085', lat: 47.49611, lng: 19.06889, mapUrl: 'https://maps.google.com/maps?cid=10007750883464289653', hours: daily('11:30 AM–11:30 PM'), summary: '14 fashionable local food vendors housed inside the restored Neoclassical 1926 Corvin department store.' },
+      { id: '32', num: 32, title: 'Postal Savings Bank (Ödön Lechner)', neighborhood: 'Lipótváros & Belváros (V)', category: 'Architecture & Walks', address: 'Hold utca 4, 1054', lat: 47.50440, lng: 19.05210, hours: ALL_24H, hoursNote: 'Exterior & ceramic roof visible anytime.', summary: 'Ödön Lechner’s 1901 Hungarian Art Nouveau masterpiece topped with Zsolnay ceramic bees and folk motifs.' },
+      { id: '34', num: 34, title: "Children's Railway & Libegő Chairlift", neighborhood: 'Buda Hills & Rózsadomb (II/XII)', category: 'Transit & Quirky', address: 'János-hegy / Hűvösvölgy, 1021', lat: 47.518333, lng: 18.959167, mapUrl: 'https://maps.google.com/maps?cid=13015066875146447155', hours: { Mon: 'Closed', Tue: '9 AM–4:10 PM', Wed: '9 AM–4:10 PM', Thu: '9 AM–4:10 PM', Fri: '9 AM–4:10 PM', Sat: '8:30 AM–5 PM', Sun: '8:30 AM–5 PM' }, summary: 'Scenic forest train operated by children since 1948; hop off at János-hegy and ride the Libegő chairlift down.' },
+      { id: '35', num: 35, title: 'Budapest Chinatown (Monori Center)', neighborhood: 'Kőbánya (X)', category: 'Food & Markets', address: 'Jegenye utca 27-29, 1107', lat: 47.48290, lng: 19.12720, hours: daily('8 AM–5 PM'), hoursNote: 'Restaurants open into evening; wholesale shops 8 AM–5 PM.', summary: 'Authentic Sichuan, noodle, and hotpot restaurants (Hehe, Spicy Fish) plus a summer evening street-food market.' },
+      { id: '36', num: 36, title: 'Metropolitan Szabó Ervin Library', neighborhood: 'Palace Quarter & Józsefváros (VIII)', category: 'Architecture & Walks', address: 'Szabó Ervin tér 1, 1088', lat: 47.4893778, lng: 19.0648000, mapUrl: 'https://maps.google.com/maps?cid=4311284635329687671', hours: { Mon: '10 AM–8 PM', Tue: '10 AM–8 PM', Wed: '10 AM–8 PM', Thu: '10 AM–8 PM', Fri: '10 AM–8 PM', Sat: '10 AM–4 PM', Sun: 'Closed' }, summary: 'Gilded 4th-floor Rococo palace reading rooms inside the former Wenckheim Palace; Palace Quarter cafes nearby.' },
+      { id: '37', num: 37, title: 'Szimpla Kert Ruin Bar', neighborhood: 'Jewish Quarter (VII)', category: 'Cafés & Bars', address: 'Kazinczy utca 14, 1075', lat: 47.49700, lng: 19.06340, mapUrl: 'https://maps.google.com/maps?cid=2771757573889662372', hours: { Mon: '3 PM–4 AM', Tue: '3 PM–4 AM', Wed: '3 PM–4 AM', Thu: '3 PM–4 AM', Fri: '3 PM–4 AM', Sat: '12 PM–4 AM', Sun: '9 AM–4 AM' }, hoursNote: 'Sunday Farmers’ Market 9 AM–3 PM.', summary: 'Budapest’s original 2004 ruin bar with eclectic flea-market rooms; also hosts a Sunday farmers’ market (9am–3pm).' },
+      { id: '38', num: 38, title: 'New York Café', neighborhood: 'Jewish Quarter (VII)', category: 'Cafés & Bars', address: 'Erzsébet körút 9-11, 1073', lat: 47.49860, lng: 19.07050, mapUrl: 'https://maps.google.com/maps?cid=4261763148092989728', hours: { Mon: '7 AM–12 AM', Tue: '7 AM–12 AM', Wed: '7 AM–12 AM', Thu: '7 AM–1 AM', Fri: '7 AM–1 AM', Sat: '7 AM–1 AM', Sun: '7 AM–1 AM' }, summary: 'Opulent neo-Baroque 1894 coffeehouse with Solomonic marble columns, once the hub of Budapest writers and journalists.' },
+      { id: '39', num: 39, title: 'Kastner Kommunity', neighborhood: 'Palace Quarter & Józsefváros (VIII)', category: 'Cafés & Bars', address: 'II. János Pál pápa tér 8, 1081', lat: 47.49583, lng: 19.07750, mapUrl: 'https://maps.google.com/maps?cid=420724024781569074', hours: { Mon: '8 AM–6 PM', Tue: '8 AM–6 PM', Wed: '8 AM–6 PM', Thu: '8 AM–6 PM', Fri: '8 AM–6 PM', Sat: '10 AM–4 PM', Sun: '10 AM–4 PM' }, summary: 'Contemporary specialty coffee and community hub in outer District 8.' },
+      { id: '40', num: 40, title: 'Castle Hill Funicular (Sikló)', neighborhood: 'Castle Hill & Buda (I)', category: 'Transit & Quirky', address: 'Clark Ádám tér, 1013', lat: 47.49778, lng: 19.03917, mapUrl: 'https://maps.google.com/maps?cid=9787351315580820807', hours: daily('8 AM–10 PM'), summary: '1870 steep two-minute funicular ("Margit" and "Gellért" cars) linking Chain Bridge to Buda Castle.' },
+      { id: '41', num: 41, title: 'Bambi Eszpresszó', neighborhood: 'Buda Hills & Rózsadomb (II/XII)', category: 'Cafés & Bars', address: 'Frankel Leó út 2-4 (Bem József tér)', lat: 47.51194, lng: 19.03861, mapUrl: 'https://maps.google.com/maps?cid=13062848591442013933', hours: { Mon: '7 AM–10 PM', Tue: '7 AM–10 PM', Wed: '7 AM–10 PM', Thu: '7 AM–10 PM', Fri: '7 AM–10 PM', Sat: '9 AM–10 PM', Sun: '9 AM–10 PM' }, summary: 'Time-capsule 1961 socialist-modernist café where red vinyl booths, coffee, and retro atmosphere remain untouched.' },
+      { id: '42', num: 42, title: 'Újlipótváros & Pozsonyi út', neighborhood: 'Újlipótváros & Margaret Island (XIII)', category: 'Architecture & Walks', address: 'Pozsonyi út, 1137', lat: 47.51860, lng: 19.05420, hours: ALL_24H, summary: 'Lively, off-the-radar residential neighborhood with 1930s–40s modernist apartment buildings, bookstores, and cafés.' },
+      { id: '43', num: 43, title: 'Lehel Market Hall', neighborhood: 'Újlipótváros & Margaret Island (XIII)', category: 'Food & Markets', address: 'Váci út 9-15, 1134', lat: 47.518354, lng: 19.061594, mapUrl: 'https://maps.google.com/maps?cid=14421640334044009838', hours: { Mon: '6 AM–6 PM', Tue: '6 AM–6 PM', Wed: '6 AM–6 PM', Thu: '6 AM–6 PM', Fri: '6 AM–6 PM', Sat: '6 AM–2 PM', Sun: '6 AM–1 PM' }, summary: 'Quirky postmodern local market drawing far fewer tourists than Great Market Hall; best on Saturday mornings.' },
+      { id: '44', num: 44, title: 'Bartók Béla Boulevard', neighborhood: 'Újbuda & Gellért Hill (XI)', category: 'Cafés & Bars', address: 'Bartók Béla út / Móricz Zsigmond körtér', lat: 47.47722, lng: 19.04750, hours: ALL_24H, summary: 'Revitalized Buda cultural strip packed with indie cafés (Kelet), bakeries (Pékműhely), galleries (Godot), and wine bars.' },
+      { id: '46', num: 46, title: 'Falk Miksa utca Antique Row', neighborhood: 'Lipótváros & Belváros (V)', category: 'Architecture & Walks', address: 'Falk Miksa utca, 1055', lat: 47.51265, lng: 19.04893, hours: { Mon: '10 AM–6 PM', Tue: '10 AM–6 PM', Wed: '10 AM–6 PM', Thu: '10 AM–6 PM', Fri: '10 AM–6 PM', Sat: '10 AM–2 PM', Sun: 'Closed' }, hoursNote: 'Antique shops closed on Sundays; street & Columbo statue open 24h.', summary: 'Over 30 antique shops and art galleries (Nagyházi, Darius, BÁV) plus the Columbo statue. Note: closed Sundays.' },
+      { id: '47', num: 47, title: 'Liberty Square (Szabadság tér)', neighborhood: 'Lipótváros & Belváros (V)', category: 'Sights & History', address: 'Szabadság tér, 1054', lat: 47.50472, lng: 19.05028, hours: ALL_24H, summary: 'Monumental 19th-century square with the US Embassy, Soviet obelisk, and the 2014 WWII memorial & civic counter-memorial.' },
+      { id: '48', num: 48, title: 'Fiumei Road Cemetery', neighborhood: 'Palace Quarter & Józsefváros (VIII)', category: 'Sights & History', address: 'Fiumei út 16-18, 1086', lat: 47.49583, lng: 19.09056, mapUrl: 'https://maps.google.com/maps?cid=10979903192310927557', hours: daily('7:30 AM–5 PM'), summary: 'Budapest’s Père-Lachaise: peaceful park cemetery with grand mausoleums of Kossuth, Deák, Lechner, and Kádár.' },
+      { id: '49', num: 49, title: 'Hungarian State Opera House', neighborhood: 'Terézváros & Andrássy (VI)', category: 'Music & Culture', address: 'Andrássy út 22, 1061', lat: 47.50278, lng: 19.05806, mapUrl: 'https://maps.google.com/maps?cid=2392345033008516046', hours: daily('10 AM–6 PM'), hoursNote: 'Daily tours & evening performances; check schedule.', summary: 'Miklós Ybl’s 1884 neo-Renaissance jewel with gilded barrel vaults, marble grand staircase, and daily English tours.' },
+      { id: '50', num: 50, title: 'Kozma Street Jewish Cemetery', neighborhood: 'Kőbánya (X)', category: 'Sights & History', address: 'Kozma utca 6, 1108', lat: 47.4728472, lng: 19.1794556, mapUrl: 'https://maps.google.com/maps?cid=4352392995114353167', hours: { Mon: '8 AM–3 PM', Tue: '8 AM–3 PM', Wed: '8 AM–3 PM', Thu: '8 AM–3 PM', Fri: '8 AM–3 PM', Sat: 'Closed', Sun: '8 AM–3 PM' }, summary: 'Hungary’s largest Jewish cemetery featuring Ödön Lechner & Béla Lajta’s 1903 Art Nouveau Schmidl mausoleum.' },
+      { id: '51', num: 51, title: 'Margaret Island (Margitsziget)', neighborhood: 'Újlipótváros & Margaret Island (XIII)', category: 'Baths & Outdoors', address: 'Margitsziget, 1138', lat: 47.52750, lng: 19.04750, hours: ALL_24H, summary: 'Car-free Danube island park with medieval ruins, Japanese garden, running track, Palatinus thermal beach, and Bubi bikes.' },
+      { id: '52', num: 52, title: 'Ludwig Museum (Müpa Budapest)', neighborhood: 'Ferencváros (IX)', category: 'Museums & Art', address: 'Komor Marcell utca 1, 1095', lat: 47.46944, lng: 19.07167, mapUrl: 'https://maps.google.com/maps?cid=1259130354070552439', hours: { Mon: 'Closed', Tue: '10 AM–8 PM', Wed: '10 AM–8 PM', Thu: '10 AM–8 PM', Fri: '10 AM–8 PM', Sat: '10 AM–8 PM', Sun: '10 AM–7 PM' }, summary: 'Budapest’s flagship contemporary art museum (Warhol, Lichtenstein, Richter, regional masters) inside Müpa.' },
+      { id: '53', num: 53, title: 'ELTE University Library', neighborhood: 'Lipótváros & Belváros (V)', category: 'Architecture & Walks', address: 'Ferenciek tere 6, 1053', lat: 47.4930694, lng: 19.0559861, mapUrl: 'https://maps.google.com/maps?cid=7088221759423743466', hours: { Mon: '9 AM–8 PM', Tue: '9 AM–8 PM', Wed: '9 AM–8 PM', Thu: '9 AM–8 PM', Fri: '9 AM–8 PM', Sat: '10 AM–6 PM', Sun: 'Closed' }, summary: 'Budapest’s oldest university library with a frescoed grand reading hall; open to visitors with a valid ID.' },
+      { id: '54', num: 54, title: 'Várkert Bazár (Castle Garden Bazaar)', neighborhood: 'Castle Hill & Buda (I)', category: 'Architecture & Walks', address: 'Ybl Miklós tér 2-6, 1013', lat: 47.49611, lng: 19.03972, mapUrl: 'https://maps.google.com/maps?cid=15384717239983050314', hours: daily('6 AM–12 AM'), summary: 'Restored neo-Renaissance pavilions, terraced gardens, and escalators linking the Danube bank up to Buda Castle.' },
+      { id: '56', num: 56, title: 'Inner City Parish Church', neighborhood: 'Lipótváros & Belváros (V)', category: 'Sights & History', address: 'Március 15. tér, 1056', lat: 47.49222, lng: 19.05222, mapUrl: 'https://maps.google.com/maps?cid=13126316980166632808', hours: { Mon: '9 AM–6 PM', Tue: '9 AM–6 PM', Wed: '9 AM–6 PM', Thu: '9 AM–6 PM', Fri: '9 AM–6 PM', Sat: '9 AM–6 PM', Sun: '9 AM–7 PM' }, summary: 'An extraordinary architectural palimpsest preserving Roman, Gothic, Ottoman mihrab, Baroque, and modern layers.' },
+      { id: '57', num: 57, title: 'Museum of Agriculture (Vajdahunyad Castle)', neighborhood: 'City Park & Zugló (XIV)', category: 'Museums & Art', address: 'Városliget, Vajdahunyad vára', lat: 47.51528, lng: 19.08194, mapUrl: 'https://maps.google.com/maps?cid=14288379891666853466', hours: tueSun('10 AM–5 PM'), summary: 'Old-school, grand agricultural museum inside fairy-tale Vajdahunyad Castle with lookout towers and historic wine artifacts.' },
+      { id: '58', num: 58, title: 'House of Terror Museum', neighborhood: 'Terézváros & Andrássy (VI)', category: 'Museums & Art', address: 'Andrássy út 60, 1062', lat: 47.50690, lng: 19.06510, mapUrl: 'https://maps.google.com/maps?cid=12529372124038485725', hours: tueSun('10 AM–6 PM'), summary: 'Former Arrow Cross and Communist secret police headquarters chronicling Hungary’s 20th-century totalitarian regimes.' },
+      { id: '59', num: 59, title: 'Széchenyi Chain Bridge', neighborhood: 'Lipótváros & Belváros (V)', category: 'Architecture & Walks', address: 'Széchenyi Lánchíd, 1051', lat: 47.49889, lng: 19.04361, hours: ALL_24H, summary: '1849 first permanent stone bridge linking Buda and Pest—now car-free for pedestrians, bikes, and buses.' },
+      { id: '61', num: 61, title: "Nyugati Train Station McDonald's", neighborhood: 'Terézváros & Andrássy (VI)', category: 'Transit & Quirky', address: 'Teréz körút 55, 1062', lat: 47.51083, lng: 19.05750, mapUrl: 'https://maps.google.com/maps?cid=13309844446493809223', hours: { Mon: '6 AM–12 AM', Tue: '6 AM–12 AM', Wed: '6 AM–1 AM', Thu: '6 AM–1 AM', Fri: '6 AM–2 AM', Sat: '7 AM–2 AM', Sun: '7 AM–12 AM' }, summary: 'Set inside the grand 1877 neo-Renaissance railway restaurant hall designed by Gustave Eiffel’s Paris office.' },
+      { id: '62', num: 62, title: 'Budapest Zoo & Botanical Garden', neighborhood: 'City Park & Zugló (XIV)', category: 'Baths & Outdoors', address: 'Állatkerti krt. 6-12, 1146', lat: 47.5180222, lng: 19.0775056, mapUrl: 'https://maps.google.com/maps?cid=12612267339588300018', hours: daily('9 AM–4 PM'), summary: 'One of Europe’s oldest zoos (1866), famed for Károly Kós’s whimsical Art Nouveau animal pavilions.' },
+      { id: '63', num: 63, title: 'City Park Ice Rink & Boating Lake', neighborhood: 'City Park & Zugló (XIV)', category: 'Baths & Outdoors', address: 'Olof Palme sétány 5, 1146', lat: 47.5138969, lng: 19.0801155, mapUrl: 'https://maps.google.com/maps?cid=330443277748293048', hours: { Mon: '9 AM–1 PM, 5–9 PM', Tue: '9 AM–1 PM, 5–9 PM', Wed: '9 AM–1 PM, 5–9 PM', Thu: '9 AM–1 PM, 5–9 PM', Fri: '9 AM–1 PM, 5–9 PM', Sat: '10 AM–2 PM, 4–9 PM', Sun: '10 AM–2 PM, 4–8 PM' }, summary: '1870 open-air ice rink in winter (Nov–Feb) and rowboat lake in summer, framed by Vajdahunyad Castle.' },
+      { id: '65', num: 65, title: 'Tomb of Gül Baba', neighborhood: 'Buda Hills & Rózsadomb (II/XII)', category: 'Sights & History', address: 'Mecset utca 14, 1023', lat: 47.5159583, lng: 19.034917, mapUrl: 'https://maps.google.com/maps?cid=13914760493950984019', hours: tueSun('10 AM–6 PM'), summary: 'Peaceful 16th-century Ottoman octagonal shrine and rose garden on Rózsadomb hillside with lovely views.' },
+      { id: '66', num: 66, title: 'A38 Ship Concert Venue', neighborhood: 'Újbuda & Gellért Hill (XI)', category: 'Music & Culture', address: 'Petőfi híd, Buda side, 1117', lat: 47.47645, lng: 19.06297, mapUrl: 'https://maps.google.com/maps?cid=9961889067075519822', hours: { Mon: '10 AM–10 PM', Tue: '10 AM–10 PM', Wed: '10 AM–10 PM', Thu: '10 AM–10:30 PM', Fri: '10 AM–5 AM', Sat: '10 AM–6:45 AM', Sun: '10 AM–8 PM' }, summary: 'Converted Ukrainian stone-carrier barge moored on the Danube hosting nightly live concerts, rooftop bar, and restaurant.' }
+    ];
+
+    const BUDAPEST_HUBS = [
+      { label: 'Deák Ferenc tér (City Center)', lat: 47.4979, lng: 19.0543 },
+      { label: 'Oktogon (Andrássy / Grand Blvd)', lat: 47.5055, lng: 19.0634 },
+      { label: 'Keleti Railway Station', lat: 47.5003, lng: 19.0839 },
+      { label: 'Nyugati Railway Station', lat: 47.5108, lng: 19.0575 },
+      { label: 'Kálvin tér', lat: 47.4896, lng: 19.0616 },
+      { label: 'Astoria (Jewish Quarter Edge)', lat: 47.4945, lng: 19.0604 },
+      { label: 'Blaha Lujza tér', lat: 47.4968, lng: 19.0706 },
+      { label: 'Széll Kálmán tér (Buda Hub)', lat: 47.5072, lng: 19.0241 },
+      { label: 'Clark Ádám tér (Chain Bridge Buda)', lat: 47.4981, lng: 19.0402 },
+      { label: 'Batthyány tér (Buda Riverfront)', lat: 47.5063, lng: 19.0389 },
+      { label: 'Móricz Zsigmond körtér (Újbuda)', lat: 47.4772, lng: 19.0475 },
+      { label: 'Jászai Mari tér (Margaret Bridge)', lat: 47.5125, lng: 19.0468 },
+      { label: 'Ferenciek tere', lat: 47.4931, lng: 19.0560 },
+      { label: 'Kossuth Lajos tér (Parliament)', lat: 47.5069, lng: 19.0464 },
+      { label: 'Hősök tere (Heroes Square)', lat: 47.5150, lng: 19.0778 }
+    ];
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE (WITH SEGMENTED DAY ANCHORS)
+    // =========================================================================
+    const DEFAULT_ANCHOR = { label: 'Hotel Corinthia Budapest (Erzsébet krt. 43-49)', lat: 47.5027, lng: 19.0668 };
+    const TRIP_DATES = [
+      { id: '2026-12-23', label: 'Dec 23', dow: 'Wed', full: 'Wed, Dec 23', note: 'Pre-arrival / Early' },
+      { id: '2026-12-24', label: 'Dec 24', dow: 'Thu', full: 'Thu, Dec 24', note: 'Arrive Budapest (11:30 AM)' },
+      { id: '2026-12-25', label: 'Dec 25', dow: 'Fri', full: 'Fri, Dec 25', note: 'Christmas Day in Budapest' },
+      { id: '2026-12-26', label: 'Dec 26', dow: 'Sat', full: 'Sat, Dec 26', note: 'Full Budapest Day' },
+      { id: '2026-12-27', label: 'Dec 27', dow: 'Sun', full: 'Sun, Dec 27', note: 'Train to Vienna' },
+      { id: '2026-12-28', label: 'Dec 28', dow: 'Mon', full: 'Mon, Dec 28', note: 'Vienna (or Extra Day)' },
+      { id: '2026-12-29', label: 'Dec 29', dow: 'Tue', full: 'Tue, Dec 29', note: 'Vienna (or Extra Day)' },
+      { id: '2026-12-30', label: 'Dec 30', dow: 'Wed', full: 'Wed, Dec 30', note: 'Depart Vienna (6:50 AM)' }
+    ];
+    const WALK_THRESHOLD_KM = 1.2;
+
+    function getWeekdayKey(dateId) {
+      const found = TRIP_DATES.find(t => t.id === dateId);
+      return found ? found.dow : 'Thu';
+    }
+
+    function getTripDateObj(dateId) {
+      return TRIP_DATES.find(t => t.id === dateId) || TRIP_DATES[1];
+    }
+
+    function emptyDayPlan() {
+      return {
+        lunchAnchor: null,
+        dinnerAnchor: null,
+        breakAfterLunch: false,
+        breakBeforeDinner: false,
+        returnToHotel: false,
+        segments: { morning: [], afternoon: [], evening: [] }
+      };
+    }
+
+    function seedGraceTripDays() {
+      const d = {};
+      TRIP_DATES.forEach(t => { d[t.id] = emptyDayPlan(); });
+      // Pre-loaded from Grace's "Eastern Euro Trip 2026" Google Sheet
+      d['2026-12-24'].dinnerAnchor = { label: 'Déryné (8:00 PM)', lat: 47.497275, lng: 19.031564 };
+      d['2026-12-25'].segments.morning = ['7a']; // Széchenyi Thermal Bath
+      d['2026-12-25'].dinnerAnchor = { label: 'Dobrumba (7:30 PM)', lat: 47.501006, lng: 19.065124 };
+      d['2026-12-26'].dinnerAnchor = { label: 'Szaletly (7:45 PM)', lat: 47.51052, lng: 19.09129 };
+      return d;
+    }
+
+    let state = {
+      anchor: { ...DEFAULT_ANCHOR },
+      days: seedGraceTripDays(),
+      activeSegment: 'morning',
+      selectedDate: '2026-12-24',
+      get selectedDay() { return getWeekdayKey(this.selectedDate); },
+      set selectedDay(v) {
+        const match = TRIP_DATES.find(t => t.id === v || t.dow === v);
+        if (match) this.selectedDate = match.id;
+      },
+      hideClosed: false,
+      search: '',
+      neighborhood: 'ALL',
+      category: 'ALL',
+      radiusKm: 'ALL',
+      sort: 'nearest',
+      activeTab: 'explore',
+      pickTarget: null,
+      travelMode: 'auto'
+    };
+
+    function dayPlan(dateId = state.selectedDate) {
+      if (!state.days[dateId]) state.days[dateId] = emptyDayPlan();
+      return state.days[dateId];
+    }
+
+    function allPlanIds() {
+      const dp = dayPlan();
+      return [...dp.segments.morning, ...dp.segments.afternoon, ...dp.segments.evening];
+    }
+
+    function findSegmentOf(id) {
+      const dp = dayPlan();
+      if (dp.segments.morning.includes(id)) return 'morning';
+      if (dp.segments.afternoon.includes(id)) return 'afternoon';
+      if (dp.segments.evening.includes(id)) return 'evening';
+      return null;
+    }
+
+    function loadState() {
+      try {
+        const savedTrip = localStorage.getItem('obp_trip_days_v4');
+        if (savedTrip) {
+          const parsed = JSON.parse(savedTrip);
+          if (parsed && typeof parsed === 'object') {
+            TRIP_DATES.forEach(t => {
+              if (parsed[t.id]) {
+                const src = parsed[t.id];
+                const dst = emptyDayPlan();
+                if (src.lunchAnchor) dst.lunchAnchor = src.lunchAnchor;
+                if (src.dinnerAnchor) dst.dinnerAnchor = src.dinnerAnchor;
+                dst.breakAfterLunch = !!src.breakAfterLunch;
+                dst.breakBeforeDinner = !!src.breakBeforeDinner;
+                dst.returnToHotel = !!src.returnToHotel;
+                if (src.segments) {
+                  ['morning', 'afternoon', 'evening'].forEach(k => {
+                    if (Array.isArray(src.segments[k])) {
+                      dst.segments[k] = src.segments[k].filter(id => ACTIVITIES.some(a => a.id === id));
+                    }
+                  });
+                }
+                state.days[t.id] = dst;
+              }
+            });
+          }
+        }
+        const savedAnchor = localStorage.getItem('obp_anchor_v4');
+        if (savedAnchor) {
+          const p = JSON.parse(savedAnchor);
+          if (p && typeof p.lat === 'number' && typeof p.lng === 'number') state.anchor = p;
+        }
+      } catch (_) {}
+    }
+
+    let cloudConfig = { url: '', room: 'budapest-2026', user: 'Family', lastUpdated: 0 };
+    let cloudPollTimer = null;
+
+    function loadCloudConfig() {
+      try {
+        const saved = localStorage.getItem('obp_cloud_cfg_v1');
+        if (saved) {
+          const p = JSON.parse(saved);
+          if (p && p.url) cloudConfig = { ...cloudConfig, ...p };
+        }
+      } catch (_) {}
+    }
+
+    function saveCloudConfig() {
+      try { localStorage.setItem('obp_cloud_cfg_v1', JSON.stringify(cloudConfig)); } catch (_) {}
+    }
+
+    function cloudEndpoint() {
+      if (!cloudConfig.url) return null;
+      const base = cloudConfig.url.replace(/\/+$/, '');
+      const room = (cloudConfig.room || 'budapest-2026').replace(/[^a-zA-Z0-9_-]/g, '');
+      return `${base}/trips/${room}.json`;
+    }
+
+    function updateCloudBadge(statusText, connected) {
+      const dot = document.getElementById('cloud-dot');
+      const lbl = document.getElementById('cloud-status-label');
+      const lastEl = document.getElementById('cloud-last-sync');
+      const invBox = document.getElementById('cloud-invite-box');
+      const discBtn = document.getElementById('cloud-disconnect-btn');
+      if (connected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        lbl.textContent = 'Synced';
+        invBox.classList.remove('hidden');
+        discBtn.classList.remove('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        lbl.textContent = 'Local Only';
+        invBox.classList.add('hidden');
+        discBtn.classList.add('hidden');
+      }
+      if (lastEl && statusText) lastEl.textContent = statusText;
+    }
+
+    async function pushStateToCloud() {
+      const ep = cloudEndpoint();
+      if (!ep) return;
+      const now = Date.now();
+      cloudConfig.lastUpdated = now;
+      const customPlaces = ACTIVITIES.filter(a => String(a.id).startsWith('c_'));
+      const payload = {
+        anchor: state.anchor,
+        days: state.days,
+        customPlaces,
+        updatedAt: now,
+        updatedBy: cloudConfig.user || 'Family'
+      };
+      try {
+        const res = await fetch(ep, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          updateCloudBadge(`Synced just now (by ${payload.updatedBy})`, true);
+        }
+      } catch (_) {
+        updateCloudBadge('Sync offline — saved locally, will retry', true);
+      }
+    }
+
+    async function pullStateFromCloud(pushIfEmpty = false) {
+      const ep = cloudEndpoint();
+      if (!ep) return;
+      try {
+        const res = await fetch(ep);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data) {
+          if (pushIfEmpty) await pushStateToCloud();
+          return;
+        }
+        if (data.updatedAt && data.updatedAt > (cloudConfig.lastUpdated || 0)) {
+          cloudConfig.lastUpdated = data.updatedAt;
+          if (Array.isArray(data.customPlaces)) {
+            data.customPlaces.forEach(cp => {
+              if (cp && cp.id && !ACTIVITIES.some(a => a.id === cp.id)) {
+                ACTIVITIES.push(cp);
+                saveCustomPlace(cp);
+              }
+            });
+          }
+          if (data.anchor && typeof data.anchor.lat === 'number') state.anchor = data.anchor;
+          if (data.days && typeof data.days === 'object') {
+            TRIP_DATES.forEach(t => {
+              if (data.days[t.id]) {
+                const src = data.days[t.id];
+                const dst = emptyDayPlan();
+                if (src.lunchAnchor) dst.lunchAnchor = src.lunchAnchor;
+                if (src.dinnerAnchor) dst.dinnerAnchor = src.dinnerAnchor;
+                dst.breakAfterLunch = !!src.breakAfterLunch;
+                dst.breakBeforeDinner = !!src.breakBeforeDinner;
+                dst.returnToHotel = !!src.returnToHotel;
+                if (src.segments) {
+                  ['morning', 'afternoon', 'evening'].forEach(k => {
+                    if (Array.isArray(src.segments[k])) dst.segments[k] = src.segments[k];
+                  });
+                }
+                state.days[t.id] = dst;
+              }
+            });
+          }
+          localStorage.setItem('obp_trip_days_v4', JSON.stringify(state.days));
+          localStorage.setItem('obp_anchor_v4', JSON.stringify(state.anchor));
+          renderAll();
+          updateCloudBadge(`Synced · last edit by ${data.updatedBy || 'Family'}`, true);
+        } else {
+          updateCloudBadge(`Synced · up to date`, true);
+        }
+      } catch (_) {
+        updateCloudBadge('Could not reach Firebase URL — check URL & Test Mode rules', false);
+      }
+    }
+
+    function startCloudPolling() {
+      if (cloudPollTimer) clearInterval(cloudPollTimer);
+      if (!cloudEndpoint()) {
+        updateCloudBadge('Status: Not connected (saving locally in browser)', false);
+        return;
+      }
+      pullStateFromCloud(true);
+      cloudPollTimer = setInterval(() => pullStateFromCloud(false), 10000);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('obp_trip_days_v4', JSON.stringify(state.days));
+        localStorage.setItem('obp_anchor_v4', JSON.stringify(state.anchor));
+      } catch (_) {}
+      if (cloudEndpoint()) {
+        pushStateToCloud();
+      }
+    }
+
+    // =========================================================================
+    // 3. GEO, WALK VS TRANSIT, HOURS & GOOGLE MAPS HELPERS
+    // =========================================================================
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDist(km) {
+      if (km < 1) return `${Math.round(km * 1000)} m`;
+      return `${km.toFixed(1)} km`;
+    }
+
+    function walkMinutes(km) {
+      return Math.max(1, Math.round((km / 4.5) * 60));
+    }
+
+    function transitMinutes(km) {
+      // Budapest metro/tram/bus avg ~18 km/h + 5 min wait/transfer
+      return Math.max(8, Math.round((km / 18) * 60 + 5));
+    }
+
+    function rideshareMinutes(km) {
+      return Math.max(5, Math.round((km / 26) * 60 + 4)); // ~26 km/h city traffic + 4 min pickup
+    }
+
+    function getLegRecommendation(km) {
+      if (state.travelMode === 'walking') return { mode: 'walking', label: 'Walk', minutes: walkMinutes(km) };
+      if (state.travelMode === 'transit') return { mode: 'transit', label: 'Transit', minutes: transitMinutes(km) };
+      if (state.travelMode === 'driving') return { mode: 'driving', label: 'Uber/Car', minutes: rideshareMinutes(km) };
+      if (state.travelMode === 'auto_uber') {
+        if (km <= WALK_THRESHOLD_KM) return { mode: 'walking', label: 'Walk', minutes: walkMinutes(km) };
+        return { mode: 'driving', label: 'Uber/Car', minutes: rideshareMinutes(km) };
+      }
+      if (km <= WALK_THRESHOLD_KM) {
+        return { mode: 'walking', label: 'Walk', minutes: walkMinutes(km) };
+      }
+      return { mode: 'transit', label: 'Transit', minutes: transitMinutes(km) };
+    }
+
+    function getDayStatus(a, dayKey) {
+      const h = (a.hours && a.hours[dayKey]) || 'Hours vary';
+      const isClosed = h.toLowerCase().includes('closed');
+      return { text: h, isClosed };
+    }
+
+    function gmapsPlaceUrl(a) {
+      if (a.mapUrl) return a.mapUrl;
+      return `https://www.google.com/maps/search/?api=1&query=${a.lat},${a.lng}`;
+    }
+
+    function gmapsLegUrl(fromLat, fromLng, toLat, toLng, mode = 'walking') {
+      return `https://www.google.com/maps/dir/?api=1&origin=${fromLat},${fromLng}&destination=${toLat},${toLng}&travelmode=${encodeURIComponent(mode)}`;
+    }
+
+    function gmapsFullRouteUrl(nodes) {
+      if (nodes.length < 2) return 'https://www.google.com/maps';
+      const origin = `${nodes[0].lat},${nodes[0].lng}`;
+      const last = nodes[nodes.length - 1];
+      const destination = `${last.lat},${last.lng}`;
+      const waypoints = nodes.slice(1, -1).map(p => `${p.lat},${p.lng}`).join('|');
+      const urlMode = state.travelMode === 'auto' ? 'walking' : (state.travelMode === 'auto_uber' ? 'driving' : state.travelMode);
+      let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=${encodeURIComponent(urlMode)}`;
+      if (waypoints) url += `&waypoints=${encodeURIComponent(waypoints)}`;
+      return url;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    // =========================================================================
+    // 4. MAP INITIALIZATION (Leaflet + Keyless ArcGIS MapServer Tiles)
+    // =========================================================================
+    const streetTiles = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, attribution: 'Tiles &copy; Esri, HERE, Garmin, OSM' }
+    );
+    const topoTiles = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, attribution: 'Tiles &copy; Esri, HERE, Garmin, USGS' }
+    );
+
+    const map = L.map('map', {
+      center: [47.4979, 19.0543],
+      zoom: 13,
+      layers: [streetTiles]
+    });
+
+    const activityLayer = L.layerGroup().addTo(map);
+    const routeLayer = L.layerGroup().addTo(map);
+    const anchorLayer = L.layerGroup().addTo(map);
+    const markersById = {};
+
+    function renderAnchorsOnMap() {
+      anchorLayer.clearLayers();
+      // Hotel Home Base
+      const hotelIcon = L.divIcon({
+        className: '',
+        html: `<div class="anchor-pin" title="${escapeHtml(state.anchor.label)}">H</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+      L.marker([state.anchor.lat, state.anchor.lng], { icon: hotelIcon, zIndexOffset: 1000 })
+        .addTo(anchorLayer)
+        .bindPopup(`<div class="text-xs"><strong class="text-slate-900">Hotel / Home Base</strong><br/>${escapeHtml(state.anchor.label)}</div>`);
+      document.getElementById('anchor-label').textContent = state.anchor.label;
+
+      if (dayPlan().lunchAnchor) {
+        const lIcon = L.divIcon({
+          className: '',
+          html: `<div class="meal-pin" title="Lunch: ${escapeHtml(dayPlan().lunchAnchor.label)}">L</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        L.marker([dayPlan().lunchAnchor.lat, dayPlan().lunchAnchor.lng], { icon: lIcon, zIndexOffset: 950 })
+          .addTo(anchorLayer)
+          .bindPopup(`<div class="text-xs"><strong class="text-teal-800">Lunch Anchor</strong><br/>${escapeHtml(dayPlan().lunchAnchor.label)}</div>`);
+      }
+
+      if (dayPlan().dinnerAnchor) {
+        const dIcon = L.divIcon({
+          className: '',
+          html: `<div class="meal-pin" style="background:#115e59" title="Dinner: ${escapeHtml(dayPlan().dinnerAnchor.label)}">D</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        L.marker([dayPlan().dinnerAnchor.lat, dayPlan().dinnerAnchor.lng], { icon: dIcon, zIndexOffset: 950 })
+          .addTo(anchorLayer)
+          .bindPopup(`<div class="text-xs"><strong class="text-teal-900">Dinner Anchor</strong><br/>${escapeHtml(dayPlan().dinnerAnchor.label)}</div>`);
+      }
+    }
+
+    // =========================================================================
+    // 5. FILTERING & RENDERING
+    // =========================================================================
+    function getFilteredActivities() {
+      const q = state.search.trim().toLowerCase();
+      let list = ACTIVITIES.map(a => ({
+        ...a,
+        distKm: haversineKm(state.anchor.lat, state.anchor.lng, a.lat, a.lng)
+      }));
+
+      if (state.neighborhood !== 'ALL') list = list.filter(a => a.neighborhood === state.neighborhood);
+      if (state.category !== 'ALL') list = list.filter(a => a.category === state.category);
+      if (state.radiusKm !== 'ALL') {
+        const maxKm = parseFloat(state.radiusKm);
+        list = list.filter(a => a.distKm <= maxKm);
+      }
+      if (state.hideClosed) list = list.filter(a => !getDayStatus(a, state.selectedDay).isClosed);
+      if (q) {
+        list = list.filter(a =>
+          a.title.toLowerCase().includes(q) ||
+          a.address.toLowerCase().includes(q) ||
+          a.neighborhood.toLowerCase().includes(q) ||
+          a.summary.toLowerCase().includes(q) ||
+          `#${a.num}` === q ||
+          String(a.num) === q
+        );
+      }
+
+      if (state.sort === 'nearest') list.sort((a, b) => a.distKm - b.distKm);
+      else list.sort((a, b) => a.num - b.num);
+      return list;
+    }
+
+    function buildPopupHtml(a) {
+      const seg = findSegmentOf(a.id);
+      const inPlan = seg !== null;
+      const cat = CATEGORIES[a.category];
+      const rec = getLegRecommendation(a.distKm);
+      const dayStat = getDayStatus(a, state.selectedDay);
+      const hoursBadge = dayStat.isClosed
+        ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold">${state.selectedDay}: Closed</span>`
+        : `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">${state.selectedDay}: ${escapeHtml(dayStat.text)}</span>`;
+      const weeklyRows = DAYS.map(d => {
+        const isSel = d === state.selectedDay;
+        return `<div class="flex justify-between ${isSel ? 'font-bold text-slate-900' : 'text-slate-500'}"><span>${d}</span><span>${escapeHtml(a.hours[d] || '—')}</span></div>`;
+      }).join('');
+
+      return `
+        <div class="w-64 text-xs space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${cat.color}">#${a.num} · ${escapeHtml(cat.short)}</span>
+            <span class="text-slate-500 font-medium">${formatDist(a.distKm)} · ${rec.minutes}m ${rec.label.toLowerCase()}</span>
+          </div>
+          <div class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(a.title)}</div>
+          <div class="text-slate-500">${escapeHtml(a.neighborhood)} · ${escapeHtml(a.address)}</div>
+          <div>${hoursBadge}</div>
+          ${a.hoursNote ? `<div class="text-[11px] text-amber-700 bg-amber-50 px-1.5 py-1 rounded">${escapeHtml(a.hoursNote)}</div>` : ''}
+          <details class="text-[11px] bg-slate-50 rounded px-2 py-1 border border-slate-200">
+            <summary class="cursor-pointer font-medium text-slate-700">Weekly Hours</summary>
+            <div class="mt-1 space-y-0.5">${weeklyRows}</div>
+          </details>
+          <p class="text-slate-700 leading-relaxed">${escapeHtml(a.summary)}</p>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <a href="${gmapsPlaceUrl(a)}" target="_blank" rel="noopener noreferrer"
+               class="py-1.5 px-2 rounded-md font-semibold text-center bg-slate-100 text-slate-800 hover:bg-slate-200 transition">
+              Google Maps ↗
+            </a>
+            <a href="${gmapsLegUrl(state.anchor.lat, state.anchor.lng, a.lat, a.lng, rec.mode)}" target="_blank" rel="noopener noreferrer"
+               class="py-1.5 px-2 rounded-md font-semibold text-center bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">
+              ${rec.label} Here ↗
+            </a>
+          </div>
+          <button type="button" onclick="window.togglePlan('${a.id}')"
+                  class="w-full py-1.5 px-2.5 rounded-md font-semibold text-xs transition ${inPlan ? 'bg-rose-100 text-rose-700 hover:bg-rose-200' : 'bg-slate-900 text-white hover:bg-slate-800'}">
+            ${inPlan ? `✓ Remove (${seg})` : '+ Add to Day Route'}
+          </button>
+        </div>
+      `;
+    }
+
+    function buildRouteNodes() {
+      // Constructs ordered list of nodes: { kind: 'hotel'|'lunch'|'dinner'|'stop', label, lat, lng, item?, segment? }
+      const nodes = [{ kind: 'hotel', label: `Hotel: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng }];
+      let stopCounter = 1;
+
+      dayPlan().segments.morning.forEach(id => {
+        const a = ACTIVITIES.find(x => x.id === id);
+        if (a) nodes.push({ kind: 'stop', stopNum: stopCounter++, segment: 'morning', label: a.title, lat: a.lat, lng: a.lng, item: a });
+      });
+
+      if (dayPlan().lunchAnchor) {
+        nodes.push({ kind: 'lunch', label: `Lunch: ${dayPlan().lunchAnchor.label}`, lat: dayPlan().lunchAnchor.lat, lng: dayPlan().lunchAnchor.lng });
+      }
+
+      if (dayPlan().breakAfterLunch) {
+        nodes.push({ kind: 'hotel', hotelRole: 'Mid-day Break (After Lunch)', label: `Hotel Break: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng });
+      }
+
+      dayPlan().segments.afternoon.forEach(id => {
+        const a = ACTIVITIES.find(x => x.id === id);
+        if (a) nodes.push({ kind: 'stop', stopNum: stopCounter++, segment: 'afternoon', label: a.title, lat: a.lat, lng: a.lng, item: a });
+      });
+
+      if (dayPlan().breakBeforeDinner) {
+        nodes.push({ kind: 'hotel', hotelRole: 'Hotel Refresh (Before Dinner)', label: `Hotel Break: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng });
+      }
+
+      if (dayPlan().dinnerAnchor) {
+        nodes.push({ kind: 'dinner', label: `Dinner: ${dayPlan().dinnerAnchor.label}`, lat: dayPlan().dinnerAnchor.lat, lng: dayPlan().dinnerAnchor.lng });
+      }
+
+      dayPlan().segments.evening.forEach(id => {
+        const a = ACTIVITIES.find(x => x.id === id);
+        if (a) nodes.push({ kind: 'stop', stopNum: stopCounter++, segment: 'evening', label: a.title, lat: a.lat, lng: a.lng, item: a });
+      });
+
+      if (dayPlan().returnToHotel && nodes.length > 1) {
+        nodes.push({ kind: 'hotel', label: `Return to Hotel: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng });
+      }
+
+      return nodes;
+    }
+
+    function renderAll() {
+      renderAnchorsOnMap();
+      const hasMeals = !!(dayPlan().lunchAnchor || dayPlan().dinnerAnchor);
+      document.getElementById('explore-segment-bar').classList.toggle('hidden', !hasMeals);
+      document.getElementById('lunch-clear-btn').classList.toggle('hidden', !dayPlan().lunchAnchor);
+      document.getElementById('dinner-clear-btn').classList.toggle('hidden', !dayPlan().dinnerAnchor);
+      document.getElementById('lunch-input').value = dayPlan().lunchAnchor ? dayPlan().lunchAnchor.label : '';
+      document.getElementById('dinner-input').value = dayPlan().dinnerAnchor ? dayPlan().dinnerAnchor.label : '';
+      document.getElementById('break-after-lunch-chk').checked = dayPlan().breakAfterLunch;
+      document.getElementById('break-before-dinner-chk').checked = dayPlan().breakBeforeDinner;
+      document.getElementById('return-hotel-chk').checked = dayPlan().returnToHotel;
+      const td = getTripDateObj(state.selectedDate);
+      document.getElementById('plan-day-title').textContent = `${td.full} · ${td.note}`;
+      renderTripDateStrip();
+
+      const filtered = getFilteredActivities();
+      const orderedIds = allPlanIds();
+      document.getElementById('explore-count').textContent = filtered.length;
+      document.getElementById('plan-badge').textContent = orderedIds.length;
+
+      // Update Activity Markers
+      activityLayer.clearLayers();
+      Object.keys(markersById).forEach(k => delete markersById[k]);
+
+      const nodes = buildRouteNodes();
+      const stopNumById = {};
+      nodes.forEach(n => { if (n.kind === 'stop' && n.item) stopNumById[n.item.id] = n.stopNum; });
+
+      filtered.forEach(a => {
+        const stopNum = stopNumById[a.id];
+        const isPlan = !!stopNum;
+        const cat = CATEGORIES[a.category];
+        const dayStat = getDayStatus(a, state.selectedDay);
+
+        const icon = isPlan
+          ? L.divIcon({
+              className: '',
+              html: `<div class="plan-stop-pin">${stopNum}</div>`,
+              iconSize: [28, 28],
+              iconAnchor: [14, 14]
+            })
+          : L.divIcon({
+              className: '',
+              html: `<div class="custom-pin" style="width:24px;height:24px;background:${cat.color};opacity:${dayStat.isClosed ? '0.45' : '1'};">${a.num}</div>`,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12]
+            });
+
+        const m = L.marker([a.lat, a.lng], { icon, zIndexOffset: isPlan ? 600 : 100 })
+          .addTo(activityLayer)
+          .bindPopup(() => buildPopupHtml(a));
+        markersById[a.id] = m;
+      });
+
+      // Render Route Polylines (dashed for Walk <= 1.2 km, solid indigo for Transit > 1.2 km)
+      routeLayer.clearLayers();
+      if (nodes.length >= 2) {
+        for (let i = 1; i < nodes.length; i++) {
+          const prev = nodes[i - 1];
+          const curr = nodes[i];
+          const km = haversineKm(prev.lat, prev.lng, curr.lat, curr.lng);
+          const rec = getLegRecommendation(km);
+          const polyColor = rec.mode === 'walking' ? '#e11d48' : (rec.mode === 'driving' ? '#0f172a' : '#4f46e5');
+          L.polyline([[prev.lat, prev.lng], [curr.lat, curr.lng]], {
+            color: polyColor,
+            weight: 3.5,
+            opacity: 0.85,
+            dashArray: rec.mode === 'walking' ? '7, 7' : null
+          }).addTo(routeLayer);
+        }
+
+        // Ensure planned stops show even if filtered out of Explore
+        nodes.forEach(n => {
+          if (n.kind === 'stop' && n.item && !markersById[n.item.id]) {
+            const pWithDist = { ...n.item, distKm: haversineKm(state.anchor.lat, state.anchor.lng, n.item.lat, n.item.lng) };
+            const icon = L.divIcon({
+              className: '',
+              html: `<div class="plan-stop-pin">${n.stopNum}</div>`,
+              iconSize: [28, 28],
+              iconAnchor: [14, 14]
+            });
+            L.marker([n.lat, n.lng], { icon, zIndexOffset: 600 })
+              .addTo(routeLayer)
+              .bindPopup(() => buildPopupHtml(pWithDist));
+          }
+        });
+      }
+
+      renderExploreList(filtered, stopNumById);
+      renderPlanPanel(nodes);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderExploreList(filtered, stopNumById) {
+      const container = document.getElementById('activity-list');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4">
+            <div class="text-sm font-semibold text-slate-700">No activities match these filters</div>
+            <p class="text-xs text-slate-500 mt-1">Try widening your distance radius, unchecking "Hide Closed", or clearing filters.</p>
+            <button type="button" onclick="window.resetFilters()" class="mt-3 px-3 py-1.5 text-xs font-semibold bg-amber-600 text-white rounded-lg hover:bg-amber-700">
+              Reset Filters
+            </button>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(a => {
+        const cat = CATEGORIES[a.category];
+        const stopNum = stopNumById[a.id];
+        const inPlan = !!stopNum;
+        const rec = getLegRecommendation(a.distKm);
+        const dayStat = getDayStatus(a, state.selectedDay);
+        const hoursPill = dayStat.isClosed
+          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">${state.selectedDay}: Closed</span>`
+          : `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">${state.selectedDay}: ${escapeHtml(dayStat.text)}</span>`;
+
+        return `
+          <div class="group border ${inPlan ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200 bg-white'} rounded-xl p-3 hover:border-amber-400 hover:shadow-sm transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${cat.color}">#${a.num}</span>
+                <span class="text-[11px] font-medium text-slate-500">${escapeHtml(cat.short)}</span>
+                <span class="text-slate-300">&middot;</span>
+                <span class="text-[11px] text-slate-500 truncate max-w-[130px]">${escapeHtml(a.neighborhood)}</span>
+              </div>
+              <span class="text-[11px] font-semibold ${rec.mode === 'transit' ? 'text-indigo-700 bg-indigo-50' : 'text-amber-700 bg-amber-50'} px-1.5 py-0.5 rounded shrink-0">
+                ${formatDist(a.distKm)} · ${rec.minutes}m ${rec.label.toLowerCase()}
+              </span>
+            </div>
+
+            <button type="button" onclick="window.focusActivity('${a.id}')" class="text-left w-full mt-1.5">
+              <h3 class="text-sm font-bold text-slate-900 group-hover:text-amber-700 transition leading-snug">${escapeHtml(a.title)}</h3>
+              <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(a.address)}</div>
+            </button>
+
+            <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
+              ${hoursPill}
+              ${a.hoursNote ? `<span class="text-[10px] text-amber-700" title="${escapeHtml(a.hoursNote)}">ⓘ Note</span>` : ''}
+            </div>
+
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed line-clamp-2">${escapeHtml(a.summary)}</p>
+
+            <div class="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2.5">
+                <button type="button" onclick="window.focusActivity('${a.id}')"
+                        class="text-xs font-medium text-slate-600 hover:text-slate-900 inline-flex items-center gap-1">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                  <span>Pin</span>
+                </button>
+                <a href="${gmapsLegUrl(state.anchor.lat, state.anchor.lng, a.lat, a.lng, rec.mode)}" target="_blank" rel="noopener noreferrer"
+                   class="text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1">
+                  <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                  <span>Maps</span>
+                </a>
+              </div>
+              <button type="button" onclick="window.togglePlan('${a.id}')"
+                      class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${inPlan ? 'bg-rose-600 text-white hover:bg-rose-700' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}">
+                ${inPlan ? `✓ Stop #${stopNum}` : '+ Add to Day'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPlanPanel(nodes) {
+      const listEl = document.getElementById('plan-list');
+      const summaryEl = document.getElementById('plan-summary');
+      const suggestEl = document.getElementById('next-suggestions');
+      const suggestLabelEl = document.getElementById('next-suggest-label');
+      const fullRouteBtn = document.getElementById('gmaps-full-route-btn');
+
+      const stopCount = nodes.filter(n => n.kind === 'stop').length;
+
+      if (nodes.length < 2) {
+        summaryEl.textContent = '0 legs · Set Lunch/Dinner or add activities below';
+        fullRouteBtn.href = 'https://www.google.com/maps';
+        fullRouteBtn.classList.add('opacity-50', 'pointer-events-none');
+        listEl.innerHTML = `
+          <div class="text-center py-7 px-4 border-2 border-dashed border-slate-200 rounded-xl">
+            <div class="text-sm font-semibold text-slate-700">Your Day Route is empty</div>
+            <p class="text-xs text-slate-500 mt-1">Set optional Lunch/Dinner anchors above and add spots from Explore or the suggestions below.</p>
+          </div>`;
+      } else {
+        fullRouteBtn.href = gmapsFullRouteUrl(nodes);
+        fullRouteBtn.classList.remove('opacity-50', 'pointer-events-none');
+
+        let totalKm = 0;
+        let totalMin = 0;
+        let walkLegs = 0;
+        let transitLegs = 0;
+        let carLegs = 0;
+        let html = '';
+
+        nodes.forEach((node, idx) => {
+          if (idx > 0) {
+            const prev = nodes[idx - 1];
+            const legKm = haversineKm(prev.lat, prev.lng, node.lat, node.lng);
+            const rec = getLegRecommendation(legKm);
+            totalKm += legKm;
+            totalMin += rec.minutes;
+            if (rec.mode === 'walking') walkLegs++; else if (rec.mode === 'driving') carLegs++; else transitLegs++;
+            const legUrl = gmapsLegUrl(prev.lat, prev.lng, node.lat, node.lng, rec.mode);
+            const badgeCls = rec.mode === 'walking'
+              ? 'bg-amber-50 text-amber-800 border-amber-200'
+              : 'bg-indigo-50 text-indigo-800 border-indigo-200';
+
+            html += `
+              <div class="flex items-center justify-between pl-4 pr-1 py-0.5 text-[11px]">
+                <div class="flex items-center gap-2 text-slate-600">
+                  <span class="w-0.5 h-5 ${rec.mode === 'walking' ? 'bg-rose-300' : 'bg-indigo-400'} inline-block"></span>
+                  <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeCls}">${rec.label}</span>
+                  <span>${formatDist(legKm)} (~${rec.minutes} min)</span>
+                </div>
+                <a href="${legUrl}" target="_blank" rel="noopener noreferrer"
+                   class="text-emerald-700 hover:text-emerald-800 font-semibold inline-flex items-center gap-0.5">
+                  <span>${rec.label} ↗</span>
+                </a>
+              </div>
+            `;
+          }
+
+          if (node.kind === 'hotel') {
+            html += `
+              <div class="flex items-center gap-2 px-2.5 py-2 bg-slate-100 rounded-lg text-xs">
+                <span class="w-6 h-6 rounded-full bg-slate-900 text-amber-400 flex items-center justify-center text-[11px] font-bold shrink-0">H</span>
+                <div class="min-w-0">
+                  <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">${idx === 0 ? 'Start · Home Base' : (node.hotelRole || 'End · Return to Hotel')}</div>
+                  <div class="font-semibold text-slate-800 truncate">${escapeHtml(node.label.replace(/^Hotel:\s*|^Return to Hotel:\s*/, ''))}</div>
+                </div>
+              </div>
+            `;
+          } else if (node.kind === 'lunch' || node.kind === 'dinner') {
+            const isLunch = node.kind === 'lunch';
+            html += `
+              <div class="flex items-center justify-between gap-2 px-2.5 py-2 bg-teal-50 border border-teal-200 rounded-lg text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-6 h-6 rounded-full ${isLunch ? 'bg-teal-600' : 'bg-teal-800'} text-white flex items-center justify-center text-[11px] font-bold shrink-0">${isLunch ? 'L' : 'D'}</span>
+                  <div class="min-w-0">
+                    <div class="text-[10px] uppercase tracking-wider text-teal-700 font-bold">${isLunch ? 'Lunch Anchor' : 'Dinner Anchor'}</div>
+                    <div class="font-semibold text-slate-900 truncate">${escapeHtml(node.label.replace(/^(Lunch|Dinner):\s*/, ''))}</div>
+                  </div>
+                </div>
+                <a href="${gmapsPlaceUrl(node)}" target="_blank" rel="noopener noreferrer" class="text-teal-700 hover:text-teal-900 text-[11px] font-semibold shrink-0">Maps ↗</a>
+              </div>
+            `;
+          } else if (node.kind === 'stop' && node.item) {
+            const item = node.item;
+            const cat = CATEGORIES[item.category];
+            const dayStat = getDayStatus(item, state.selectedDay);
+            const segList = dayPlan().segments[node.segment];
+            const segIdx = segList.indexOf(item.id);
+            const hasMeals = !!(dayPlan().lunchAnchor || dayPlan().dinnerAnchor);
+
+            html += `
+              <div class="border border-slate-200 bg-white rounded-xl p-2.5 flex items-start justify-between gap-2 shadow-sm">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${node.stopNum}</span>
+                  <div class="min-w-0">
+                    <button type="button" onclick="window.focusActivity('${item.id}')" class="text-left font-bold text-xs text-slate-900 hover:text-amber-700 leading-snug">
+                      ${escapeHtml(item.title)}
+                    </button>
+                    <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.neighborhood)} · <span style="color:${cat.color}">#${item.num}</span></div>
+                    <div class="mt-0.5 flex items-center gap-2 flex-wrap">
+                      <span class="text-[10px] font-semibold ${dayStat.isClosed ? 'text-rose-600' : 'text-emerald-700'}">
+                        ${state.selectedDay}: ${escapeHtml(dayStat.text)}
+                      </span>
+                      ${hasMeals ? `
+                        <select onchange="window.moveStopToSegment('${item.id}', '${node.segment}', this.value)" aria-label="Move to time block"
+                                class="text-[10px] bg-slate-100 border border-slate-200 rounded px-1 py-0.5 text-slate-700 font-medium">
+                          <option value="morning" ${node.segment === 'morning' ? 'selected' : ''}>Morning</option>
+                          <option value="afternoon" ${node.segment === 'afternoon' ? 'selected' : ''}>Afternoon</option>
+                          <option value="evening" ${node.segment === 'evening' ? 'selected' : ''}>Evening</option>
+                        </select>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <a href="${gmapsPlaceUrl(item)}" target="_blank" rel="noopener noreferrer"
+                     class="p-1 rounded hover:bg-emerald-50 text-emerald-700" title="View in Google Maps">
+                    <i data-lucide="map" class="w-3.5 h-3.5"></i>
+                  </a>
+                  <button type="button" onclick="window.moveSegmentStop('${node.segment}', ${segIdx}, -1)" ${segIdx === 0 ? 'disabled' : ''}
+                          class="p-1 rounded hover:bg-slate-100 disabled:opacity-30 text-slate-600" title="Move up">
+                    <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="window.moveSegmentStop('${node.segment}', ${segIdx}, 1)" ${segIdx === segList.length - 1 ? 'disabled' : ''}
+                          class="p-1 rounded hover:bg-slate-100 disabled:opacity-30 text-slate-600" title="Move down">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="window.togglePlan('${item.id}')"
+                          class="p-1 rounded hover:bg-rose-50 text-rose-600" title="Remove">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+        });
+
+        listEl.innerHTML = html;
+        const modeParts = [];
+        if (walkLegs) modeParts.push(`${walkLegs} walk`);
+        if (transitLegs) modeParts.push(`${transitLegs} transit`);
+        if (carLegs) modeParts.push(`${carLegs} Uber/car`);
+        summaryEl.textContent = `${stopCount} stop${stopCount !== 1 ? 's' : ''} · ${totalKm.toFixed(1)} km · ~${totalMin}m (${modeParts.join(', ')})`;
+      }
+
+      // Suggested Next Nearby Stops (relative to last stop in active segment, or hotel)
+      const usedIds = allPlanIds();
+      let refLat = state.anchor.lat;
+      let refLng = state.anchor.lng;
+      const nonHotelNodes = nodes.filter(n => n.kind !== 'hotel' || nodes.indexOf(n) === 0);
+      if (nonHotelNodes.length > 0) {
+        const lastReal = nonHotelNodes[nonHotelNodes.length - 1];
+        refLat = lastReal.lat;
+        refLng = lastReal.lng;
+      }
+      suggestLabelEl.textContent = stopCount > 0 ? 'Closest Next Stops to Add' : 'Closest Stops to Hotel';
+
+      const nearby = ACTIVITIES
+        .filter(a => !usedIds.includes(a.id))
+        .filter(a => !state.hideClosed || !getDayStatus(a, state.selectedDay).isClosed)
+        .map(a => ({ ...a, legKm: haversineKm(refLat, refLng, a.lat, a.lng) }))
+        .sort((a, b) => a.legKm - b.legKm)
+        .slice(0, 3);
+
+      suggestEl.innerHTML = nearby.map(n => {
+        const rec = getLegRecommendation(n.legKm);
+        const dayStat = getDayStatus(n, state.selectedDay);
+        return `
+        <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+          <div class="min-w-0">
+            <div class="font-semibold text-slate-800 truncate">#${n.num} ${escapeHtml(n.title)}</div>
+            <div class="text-[10px] text-slate-500">
+              ${formatDist(n.legKm)} · ${rec.minutes}m ${rec.label.toLowerCase()} ·
+              <span class="${dayStat.isClosed ? 'text-rose-600 font-semibold' : 'text-emerald-700'}">${state.selectedDay}: ${escapeHtml(dayStat.text)}</span>
+            </div>
+          </div>
+          <button type="button" onclick="window.togglePlan('${n.id}')"
+                  class="px-2 py-1 bg-slate-900 text-white rounded text-[11px] font-semibold hover:bg-slate-800 shrink-0">
+            + Add
+          </button>
+        </div>
+      `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. INTERACTIONS & OPTIMIZER (MIXED WALK + TRANSIT)
+    // =========================================================================
+    window.togglePlan = function(id) {
+      const existingSeg = findSegmentOf(id);
+      if (existingSeg) {
+        dayPlan().segments[existingSeg] = dayPlan().segments[existingSeg].filter(x => x !== id);
+      } else {
+        const targetSeg = (dayPlan().lunchAnchor || dayPlan().dinnerAnchor) ? state.activeSegment : 'morning';
+        dayPlan().segments[targetSeg].push(id);
+        const item = ACTIVITIES.find(a => a.id === id);
+        if (item) showToast(`Added "${item.title}" to ${targetSeg}`);
+      }
+      saveState();
+      renderAll();
+      if (markersById[id] && markersById[id].isPopupOpen()) {
+        const a = ACTIVITIES.find(x => x.id === id);
+        if (a) markersById[id].setPopupContent(buildPopupHtml({ ...a, distKm: haversineKm(state.anchor.lat, state.anchor.lng, a.lat, a.lng) }));
+      }
+    };
+
+    window.moveSegmentStop = function(seg, idx, delta) {
+      const list = dayPlan().segments[seg];
+      const target = idx + delta;
+      if (target < 0 || target >= list.length) return;
+      const tmp = list[idx];
+      list[idx] = list[target];
+      list[target] = tmp;
+      saveState();
+      renderAll();
+    };
+
+    window.moveStopToSegment = function(id, fromSeg, toSeg) {
+      if (fromSeg === toSeg) return;
+      dayPlan().segments[fromSeg] = dayPlan().segments[fromSeg].filter(x => x !== id);
+      dayPlan().segments[toSeg].push(id);
+      saveState();
+      renderAll();
+      showToast(`Moved stop to ${toSeg}`);
+    };
+
+    window.focusActivity = function(id) {
+      const a = ACTIVITIES.find(x => x.id === id);
+      if (!a) return;
+      map.setView([a.lat, a.lng], 15, { animate: true });
+      if (markersById[id]) markersById[id].openPopup();
+    };
+
+    window.resetFilters = function() {
+      state.search = '';
+      state.neighborhood = 'ALL';
+      state.category = 'ALL';
+      state.radiusKm = 'ALL';
+      state.hideClosed = false;
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-neighborhood').value = 'ALL';
+      document.getElementById('filter-radius').value = 'ALL';
+      document.getElementById('hide-closed-chk').checked = false;
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderCategoryPills();
+      renderAll();
+    };
+
+    function setHotelAnchor(label, lat, lng) {
+      state.anchor = { label, lat, lng };
+      saveState();
+      renderAll();
+      map.setView([lat, lng], 14, { animate: true });
+      showToast(`Hotel / Home Base set: ${label}`);
+    }
+
+    const BEST_TIME_BY_ID = {
+      '1':  { slot: 'morning',   reason: 'Best in morning light before tour crowds' },
+      '2':  { slot: 'morning',   reason: 'Great morning views; open 24h' },
+      '5':  { slot: 'morning',   reason: 'Morning guided tours (closes 6 PM)' },
+      '11': { slot: 'morning',   reason: 'Closes early (2–4 PM); best in morning' },
+      '24': { slot: 'morning',   reason: 'Freshest market produce in the morning' },
+      '26': { slot: 'morning',   reason: 'Classic morning/lunch lángos stalls' },
+      '28': { slot: 'morning',   reason: 'Morning coffee & pastry tradition' },
+      '34': { slot: 'morning',   reason: 'Allow half-day; closes ~4:10 PM' },
+      '41': { slot: 'morning',   reason: 'Retro Hungarian breakfast spot' },
+      '43': { slot: 'morning',   reason: 'Local market best on Saturday mornings' },
+      '50': { slot: 'morning',   reason: 'Closes at 3 PM' },
+      '62': { slot: 'morning',   reason: 'Zoo closes at 4 PM' },
+      '21': { slot: 'afternoon', reason: 'Opens at 1 PM Tue–Fri' },
+      '19': { slot: 'evening',   reason: 'Evening classical concerts (tours 2–6 PM)' },
+      '35': { slot: 'evening',   reason: 'Summer outdoor night market & hotpot dinners' },
+      '37': { slot: 'evening',   reason: 'Ruin bar nightlife (opens 3 PM M–F; Sun market 9–3)' },
+      '44': { slot: 'evening',   reason: 'Lively cafés, wine bars & fröccs in evening' },
+      '49': { slot: 'evening',   reason: 'Evening opera/ballet performances' },
+      '66': { slot: 'evening',   reason: 'Danube concert boat & rooftop bar at night' },
+      '18': { slot: 'evening',   reason: 'Illuminated Parliament & bridges at sunset/night' },
+      '20': { slot: 'evening',   reason: 'Sunset / illuminated city panorama' },
+      '59': { slot: 'evening',   reason: 'Iconic illuminated bridge walk at night' },
+      '12': { slot: 'evening',   reason: 'Atmospheric riverside walk at dusk' },
+      '30': { slot: 'evening',   reason: 'Buzzy dinner & bar food hall (open until 11:30 PM)' },
+      'b_mazeltov': { slot: 'evening', reason: 'Fairy-lit courtyard dinner & drinks' },
+      'b_gerbeaud': { slot: 'morning', reason: 'Classic morning coffee & cake' },
+      'b_hospital': { slot: 'afternoon', reason: 'Afternoon guided bunker tour' },
+      'b_memento':  { slot: 'afternoon', reason: 'Outdoor statue park (closes 6 PM)' }
+    };
+
+    function parseCloseHour(hoursStr) {
+      if (!hoursStr) return 24;
+      const low = hoursStr.toLowerCase();
+      if (low.includes('closed')) return -1;
+      if (low.includes('24h') || low.includes('24 hours')) return 24;
+      const matches = [...hoursStr.matchAll(/(\d{1,2})(?::\d{2})?\s*(AM|PM)/gi)];
+      if (!matches.length) return 20;
+      const last = matches[matches.length - 1];
+      let h = parseInt(last[1], 10);
+      const ampm = last[2].toUpperCase();
+      if (ampm === 'PM' && h !== 12) h += 12;
+      if (ampm === 'AM' && h === 12) h = 24;
+      if (ampm === 'AM' && h <= 6) h += 24; // e.g. 4 AM next day
+      return h;
+    }
+
+    function parseOpenHour(hoursStr) {
+      if (!hoursStr) return 9;
+      const low = hoursStr.toLowerCase();
+      if (low.includes('closed')) return 99;
+      if (low.includes('24h') || low.includes('24 hours')) return 0;
+      const m = hoursStr.match(/(\d{1,2})(?::\d{2})?\s*(AM|PM)/i);
+      if (!m) return 9;
+      let h = parseInt(m[1], 10);
+      const ampm = m[2].toUpperCase();
+      if (ampm === 'PM' && h !== 12) h += 12;
+      if (ampm === 'AM' && h === 12) h = 0;
+      return h;
+    }
+
+    function scoreSlotForItem(item, slot, dayKey, dp) {
+      const st = getDayStatus(item, dayKey);
+      if (st.isClosed) return 9999; // Closed today
+      const openH = parseOpenHour(st.text);
+      const closeH = parseCloseHour(st.text);
+      let penalty = 0;
+
+      // Operating hours window fit: Morning (9-12), Afternoon (13-17), Evening (18-23)
+      if (slot === 'morning') {
+        if (openH >= 12) penalty += 500;
+      } else if (slot === 'afternoon') {
+        if (openH >= 17) penalty += 500;
+        if (closeH <= 14) penalty += 300;
+      } else if (slot === 'evening') {
+        if (closeH <= 17) penalty += 600; // Closes by 5 PM -> avoid evening
+        else if (closeH <= 18) penalty += 250;
+      }
+
+      // Best-time-of-day preference (e.g. night markets, ruin bars, sunset cruises, morning markets)
+      const pref = BEST_TIME_BY_ID[item.id];
+      if (pref) {
+        if (item.id === '37' && dayKey === 'Sun') {
+          // Szimpla Sunday Farmers' Market is 9 AM - 3 PM
+          if (slot === 'morning') penalty -= 15;
+        } else if (pref.slot !== slot) {
+          penalty += 45;
+        } else {
+          penalty -= 20;
+        }
+      }
+
+      // Proximity to the segment's anchor corridor
+      let segStart = state.anchor;
+      let segEnd = dp.lunchAnchor || dp.dinnerAnchor || state.anchor;
+      if (slot === 'afternoon') {
+        segStart = dp.breakAfterLunch ? state.anchor : (dp.lunchAnchor || state.anchor);
+        segEnd = dp.breakBeforeDinner ? state.anchor : (dp.dinnerAnchor || state.anchor);
+      } else if (slot === 'evening') {
+        segStart = dp.dinnerAnchor || dp.lunchAnchor || state.anchor;
+        segEnd = state.anchor;
+      }
+      const dStart = haversineKm(segStart.lat, segStart.lng, item.lat, item.lng);
+      const dEnd = haversineKm(segEnd.lat, segEnd.lng, item.lat, item.lng);
+      penalty += (dStart + dEnd) * 4;
+
+      return penalty;
+    }
+
+    function optimizeSegmentList(ids, startLat, startLng, endAnchor) {
+      if (ids.length <= 1) return [...ids];
+      const remaining = [...ids];
+      const ordered = [];
+      let curLat = startLat;
+      let curLng = startLng;
+
+      while (remaining.length > 0) {
+        let bestIdx = 0;
+        let bestScore = Infinity;
+        for (let i = 0; i < remaining.length; i++) {
+          const item = ACTIVITIES.find(a => a.id === remaining[i]);
+          const km = haversineKm(curLat, curLng, item.lat, item.lng);
+          // Travel time using mixed Walk/Transit model + slight pull toward segment's end anchor if one exists
+          let score = getLegRecommendation(km).minutes;
+          if (endAnchor && remaining.length === 1) {
+            const endKm = haversineKm(item.lat, item.lng, endAnchor.lat, endAnchor.lng);
+            score += getLegRecommendation(endKm).minutes * 0.25;
+          }
+          if (score < bestScore) {
+            bestScore = score;
+            bestIdx = i;
+          }
+        }
+        const chosenId = remaining.splice(bestIdx, 1)[0];
+        const chosen = ACTIVITIES.find(a => a.id === chosenId);
+        ordered.push(chosenId);
+        curLat = chosen.lat;
+        curLng = chosen.lng;
+      }
+      return ordered;
+    }
+
+    function runSmartOptimize() {
+      const dp = dayPlan();
+      const ids = allPlanIds();
+      if (ids.length < 2) return false;
+
+      const hasMeals = !!(dp.lunchAnchor || dp.dinnerAnchor);
+      if (hasMeals) {
+        // Reassign stops across Morning / Afternoon / Evening based on hours, best time & anchor proximity
+        const newSegs = { morning: [], afternoon: [], evening: [] };
+        ids.forEach(id => {
+          const item = ACTIVITIES.find(a => a.id === id);
+          if (!item) return;
+          const slots = ['morning', 'afternoon', 'evening'];
+          let bestSlot = 'morning';
+          let bestScore = Infinity;
+          slots.forEach(sl => {
+            const sc = scoreSlotForItem(item, sl, state.selectedDay, dp);
+            if (sc < bestScore) { bestScore = sc; bestSlot = sl; }
+          });
+          newSegs[bestSlot].push(id);
+        });
+        dp.segments = newSegs;
+      }
+
+      dp.segments.morning = optimizeSegmentList(
+        dp.segments.morning,
+        state.anchor.lat, state.anchor.lng,
+        dp.lunchAnchor || dp.dinnerAnchor || (dp.returnToHotel ? state.anchor : null)
+      );
+
+      const aftStart = dp.breakAfterLunch ? state.anchor : (dp.lunchAnchor || state.anchor);
+      const aftEnd = dp.breakBeforeDinner ? state.anchor : (dp.dinnerAnchor || (dp.returnToHotel ? state.anchor : null));
+      dp.segments.afternoon = optimizeSegmentList(
+        dp.segments.afternoon,
+        aftStart.lat, aftStart.lng,
+        aftEnd
+      );
+
+      const eveStart = dp.dinnerAnchor || dp.lunchAnchor || state.anchor;
+      dp.segments.evening = optimizeSegmentList(
+        dp.segments.evening,
+        eveStart.lat, eveStart.lng,
+        dp.returnToHotel ? state.anchor : null
+      );
+
+      saveState();
+      renderAll();
+      return true;
+    }
+
+    document.getElementById('optimize-plan-btn').addEventListener('click', () => {
+      if (!runSmartOptimize()) {
+        showToast('Add at least 2 activity stops to optimize your route.');
+        return;
+      }
+      const hasMeals = !!(dayPlan().lunchAnchor || dayPlan().dinnerAnchor);
+      showToast(hasMeals
+        ? 'Smart-optimized across Morning, Afternoon & Evening by hours, best time & proximity!'
+        : 'Optimized stop order! Tip: set Lunch/Dinner anchors to auto-organize by time of day.');
+    });
+
+    document.getElementById('clear-plan-btn').addEventListener('click', () => {
+      if (allPlanIds().length === 0) return;
+      dayPlan().segments = { morning: [], afternoon: [], evening: [] };
+      saveState();
+      renderAll();
+      showToast('Activity stops cleared.');
+    });
+
+    document.getElementById('gmaps-mode').addEventListener('change', (e) => {
+      state.travelMode = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('break-after-lunch-chk').addEventListener('change', (e) => {
+      dayPlan().breakAfterLunch = e.target.checked;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('break-before-dinner-chk').addEventListener('change', (e) => {
+      dayPlan().breakBeforeDinner = e.target.checked;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('return-hotel-chk').addEventListener('change', (e) => {
+      dayPlan().returnToHotel = e.target.checked;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('active-segment-select').addEventListener('change', (e) => {
+      state.activeSegment = e.target.value;
+    });
+
+    function selectTripDate(dateId) {
+      state.selectedDate = dateId;
+      document.getElementById('day-select').value = dateId;
+      renderAll();
+    }
+
+    function renderTripDateStrip() {
+      const strip = document.getElementById('trip-date-strip');
+      strip.innerHTML = TRIP_DATES.map(t => {
+        const dp = dayPlan(t.id);
+        const count = dp.segments.morning.length + dp.segments.afternoon.length + dp.segments.evening.length;
+        const hasMeal = !!(dp.lunchAnchor || dp.dinnerAnchor);
+        const active = t.id === state.selectedDate;
+        return `
+          <button type="button" data-date="${t.id}"
+                  class="px-2 py-1 rounded-lg border text-center shrink-0 transition ${active ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
+            <div class="text-[10px] font-bold leading-tight">${t.label}</div>
+            <div class="text-[9px] ${active ? 'text-amber-300' : 'text-slate-400'} leading-tight flex items-center justify-center gap-0.5">
+              <span>${t.dow}</span>
+              ${(count > 0 || hasMeal) ? `<span class="inline-block w-1.5 h-1.5 rounded-full ${active ? 'bg-amber-400' : 'bg-teal-500'}"></span>` : ''}
+            </div>
+          </button>`;
+      }).join('');
+      strip.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => selectTripDate(btn.getAttribute('data-date')));
+      });
+    }
+
+    function renderCalendarModal() {
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = TRIP_DATES.map(t => {
+        const dp = dayPlan(t.id);
+        const isSel = t.id === state.selectedDate;
+        const renderSeg = (label, ids) => {
+          if (!ids.length) return '';
+          const names = ids.map(id => ACTIVITIES.find(a => a.id === id)?.title).filter(Boolean);
+          return `<div class="mt-1"><span class="font-semibold text-slate-500 uppercase text-[9px]">${label}:</span> <span class="text-slate-800">${escapeHtml(names.join(', '))}</span></div>`;
+        };
+        const totalStops = dp.segments.morning.length + dp.segments.afternoon.length + dp.segments.evening.length;
+        return `
+          <div class="bg-white rounded-xl border ${isSel ? 'border-amber-500 ring-2 ring-amber-200' : 'border-slate-200'} p-3 flex flex-col justify-between gap-2 shadow-xs">
+            <div>
+              <div class="flex items-center justify-between gap-1 border-b border-slate-100 pb-1.5">
+                <div>
+                  <div class="text-xs font-bold text-slate-900">${t.full}</div>
+                  <div class="text-[10px] text-slate-500">${t.note}</div>
+                </div>
+                <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">${totalStops} stop${totalStops !== 1 ? 's' : ''}</span>
+              </div>
+              <div class="mt-2 text-[11px] space-y-1">
+                ${renderSeg('Morning', dp.segments.morning)}
+                ${dp.lunchAnchor ? `<div class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 font-semibold">Lunch: ${escapeHtml(dp.lunchAnchor.label)}</div>` : ''}
+                ${dp.breakAfterLunch ? `<div class="text-[10px] text-amber-700">↳ Hotel Break</div>` : ''}
+                ${renderSeg('Afternoon', dp.segments.afternoon)}
+                ${dp.breakBeforeDinner ? `<div class="text-[10px] text-amber-700">↳ Hotel Refresh</div>` : ''}
+                ${dp.dinnerAnchor ? `<div class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-900 font-semibold">Dinner: ${escapeHtml(dp.dinnerAnchor.label)}</div>` : ''}
+                ${renderSeg('Evening', dp.segments.evening)}
+                ${(!totalStops && !dp.lunchAnchor && !dp.dinnerAnchor) ? '<div class="text-slate-400 italic py-2">No stops planned yet</div>' : ''}
+              </div>
+            </div>
+            <button type="button" data-open-date="${t.id}"
+                    class="w-full py-1.5 rounded-lg text-xs font-semibold ${isSel ? 'bg-amber-600 text-white' : 'bg-slate-900 text-white hover:bg-slate-800'} transition">
+              ${isSel ? 'Currently Viewing' : 'Open Day'}
+            </button>
+          </div>
+        `;
+      }).join('');
+      grid.querySelectorAll('button[data-open-date]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectTripDate(btn.getAttribute('data-open-date'));
+          document.getElementById('calendar-modal').classList.add('hidden');
+          switchTab('plan');
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('open-calendar-btn').addEventListener('click', () => {
+      renderCalendarModal();
+      document.getElementById('calendar-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-calendar-modal-btn').addEventListener('click', () => {
+      document.getElementById('calendar-modal').classList.add('hidden');
+    });
+    document.getElementById('calendar-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'calendar-modal') document.getElementById('calendar-modal').classList.add('hidden');
+    });
+    document.getElementById('reload-grace-btn').addEventListener('click', () => {
+      state.anchor = { ...DEFAULT_ANCHOR };
+      state.days = seedGraceTripDays();
+      saveState();
+      renderAll();
+      renderCalendarModal();
+      showToast("Loaded Hotel Corinthia & Grace's anchors from Eastern Euro Trip 2026!");
+    });
+
+    function openTutorial() {
+      document.getElementById('tutorial-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeTutorial() {
+      document.getElementById('tutorial-modal').classList.add('hidden');
+      try { localStorage.setItem('obp_seen_tutorial_v1', '1'); } catch (_) {}
+    }
+    document.getElementById('open-tutorial-btn').addEventListener('click', openTutorial);
+    document.getElementById('close-tutorial-btn').addEventListener('click', closeTutorial);
+    document.getElementById('close-tutorial-x').addEventListener('click', closeTutorial);
+
+    document.getElementById('day-select').addEventListener('change', (e) => {
+      selectTripDate(e.target.value);
+    });
+
+    document.getElementById('hide-closed-chk').addEventListener('change', (e) => {
+      state.hideClosed = e.target.checked;
+      renderAll();
+    });
+
+    // Tabs
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.getElementById('panel-explore').classList.toggle('hidden', tab !== 'explore');
+      document.getElementById('panel-plan').classList.toggle('hidden', tab !== 'plan');
+      document.getElementById('panel-chat').classList.toggle('hidden', tab !== 'chat');
+
+      const activeCls = 'py-1.5 px-2 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1';
+      const idleCls = 'py-1.5 px-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
+      document.getElementById('tab-explore').className = tab === 'explore' ? activeCls : idleCls;
+      document.getElementById('tab-plan').className = tab === 'plan' ? activeCls : idleCls;
+      document.getElementById('tab-chat').className = tab === 'chat' ? activeCls : idleCls;
+    }
+    document.getElementById('tab-explore').addEventListener('click', () => switchTab('explore'));
+    document.getElementById('tab-plan').addEventListener('click', () => switchTab('plan'));
+    document.getElementById('tab-chat').addEventListener('click', () => switchTab('chat'));
+
+    // Filter Controls
+    document.getElementById('filter-search').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !state.search);
+      renderAll();
+    });
+    document.getElementById('clear-search-btn').addEventListener('click', () => {
+      state.search = '';
+      document.getElementById('filter-search').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderAll();
+    });
+    document.getElementById('filter-neighborhood').addEventListener('change', (e) => {
+      state.neighborhood = e.target.value;
+      renderAll();
+    });
+    document.getElementById('filter-radius').addEventListener('change', (e) => {
+      state.radiusKm = e.target.value;
+      renderAll();
+    });
+    document.getElementById('filter-sort').addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      renderAll();
+    });
+
+    function initNeighborhoods() {
+      const sel = document.getElementById('filter-neighborhood');
+      const hoods = [...new Set(ACTIVITIES.map(a => a.neighborhood))].sort();
+      hoods.forEach(h => {
+        const opt = document.createElement('option');
+        opt.value = h;
+        opt.textContent = h;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderCategoryPills() {
+      const wrap = document.getElementById('category-pills');
+      const allActive = state.category === 'ALL';
+      let html = `
+        <button type="button" data-cat="ALL"
+                class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${allActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">
+          All Types
+        </button>`;
+      Object.entries(CATEGORIES).forEach(([name, meta]) => {
+        const active = state.category === name;
+        html += `
+          <button type="button" data-cat="${escapeHtml(name)}"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${meta.color}"></span>
+            <span>${escapeHtml(meta.short)}</span>
+          </button>`;
+      });
+      wrap.innerHTML = html;
+      wrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.category = btn.getAttribute('data-cat');
+          renderCategoryPills();
+          renderAll();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. ADDRESS SEARCH (HOTEL, LUNCH, DINNER), GPS & PICK-ON-MAP
+    // =========================================================================
+    async function geocodeBudapest(query) {
+      const q = query.trim();
+      if (!q) return [];
+      const qLow = q.toLowerCase();
+      const localMatches = [
+        ...BUDAPEST_HUBS.filter(h => h.label.toLowerCase().includes(qLow)),
+        ...ACTIVITIES.filter(a => a.title.toLowerCase().includes(qLow) || a.address.toLowerCase().includes(qLow))
+          .slice(0, 4)
+          .map(a => ({ label: `${a.title} (${a.address})`, lat: a.lat, lng: a.lng }))
+      ].slice(0, 5);
+
+      let apiMatches = [];
+      try {
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' Budapest')}&lat=47.4979&lon=19.0543&limit=5`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          apiMatches = (data.features || []).map(f => {
+            const p = f.properties || {};
+            const parts = [p.name, p.street && (p.housenumber ? `${p.street} ${p.housenumber}` : p.street), p.district || p.city].filter(Boolean);
+            return {
+              label: [...new Set(parts)].join(', ') || q,
+              lat: f.geometry.coordinates[1],
+              lng: f.geometry.coordinates[0]
+            };
+          });
+        }
+      } catch (_) {}
+      return [...apiMatches, ...localMatches].slice(0, 6);
+    }
+
+    const addrInput = document.getElementById('address-input');
+    const addrSuggest = document.getElementById('address-suggestions');
+
+    async function searchHotelAddress() {
+      const combined = await geocodeBudapest(addrInput.value);
+      if (combined.length === 0) {
+        showToast('No Budapest match found. Try a street name, square, or "Pick on Map".');
+        return;
+      }
+      if (combined.length === 1) {
+        addrSuggest.classList.add('hidden');
+        setHotelAnchor(combined[0].label, combined[0].lat, combined[0].lng);
+        return;
+      }
+      addrSuggest.innerHTML = combined.map((c, i) => `
+        <button type="button" data-idx="${i}" class="w-full text-left px-3 py-2 text-xs hover:bg-amber-50 border-b border-slate-100 last:border-0 flex items-center gap-2">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+          <span class="truncate text-slate-800">${escapeHtml(c.label)}</span>
+        </button>
+      `).join('');
+      addrSuggest.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      addrSuggest.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const picked = combined[parseInt(btn.getAttribute('data-idx'), 10)];
+          addrSuggest.classList.add('hidden');
+          addrInput.value = picked.label;
+          setHotelAnchor(picked.label, picked.lat, picked.lng);
+        });
+      });
+    }
+
+    document.getElementById('address-search-btn').addEventListener('click', searchHotelAddress);
+    addrInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); searchHotelAddress(); }
+    });
+
+    // Meal Anchor Search (Lunch / Dinner)
+    const mealSuggest = document.getElementById('meal-suggestions');
+    async function searchMealAnchor(type) {
+      const inputEl = document.getElementById(type === 'lunch' ? 'lunch-input' : 'dinner-input');
+      const combined = await geocodeBudapest(inputEl.value);
+      if (combined.length === 0) {
+        showToast(`No match found for ${type}. Try a restaurant name, street, or the crosshair button.`);
+        return;
+      }
+      if (combined.length === 1) {
+        mealSuggest.classList.add('hidden');
+        setMealAnchor(type, combined[0].label, combined[0].lat, combined[0].lng);
+        return;
+      }
+      mealSuggest.innerHTML = combined.map((c, i) => `
+        <button type="button" data-idx="${i}" class="w-full text-left px-3 py-1.5 text-xs hover:bg-teal-50 border-b border-slate-100 last:border-0 flex items-center gap-2">
+          <i data-lucide="utensils" class="w-3 h-3 text-teal-600 shrink-0"></i>
+          <span class="truncate text-slate-800">${escapeHtml(c.label)}</span>
+        </button>
+      `).join('');
+      mealSuggest.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      mealSuggest.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const picked = combined[parseInt(btn.getAttribute('data-idx'), 10)];
+          mealSuggest.classList.add('hidden');
+          inputEl.value = picked.label;
+          setMealAnchor(type, picked.label, picked.lat, picked.lng);
+        });
+      });
+    }
+
+    function setMealAnchor(type, label, lat, lng) {
+      if (type === 'lunch') {
+        dayPlan().lunchAnchor = { label, lat, lng };
+        document.getElementById('lunch-input').value = label;
+      } else {
+        dayPlan().dinnerAnchor = { label, lat, lng };
+        document.getElementById('dinner-input').value = label;
+      }
+      saveState();
+      renderAll();
+      map.setView([lat, lng], 14, { animate: true });
+      showToast(`${type === 'lunch' ? 'Lunch' : 'Dinner'} anchor set: ${label}`);
+    }
+
+    document.getElementById('lunch-set-btn').addEventListener('click', () => searchMealAnchor('lunch'));
+    document.getElementById('dinner-set-btn').addEventListener('click', () => searchMealAnchor('dinner'));
+    document.getElementById('lunch-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchMealAnchor('lunch'); } });
+    document.getElementById('dinner-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchMealAnchor('dinner'); } });
+    document.getElementById('lunch-clear-btn').addEventListener('click', () => {
+      dayPlan().lunchAnchor = null;
+      document.getElementById('lunch-input').value = '';
+      saveState();
+      renderAll();
+    });
+    document.getElementById('dinner-clear-btn').addEventListener('click', () => {
+      dayPlan().dinnerAnchor = null;
+      document.getElementById('dinner-input').value = '';
+      saveState();
+      renderAll();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!addrSuggest.contains(e.target) && e.target !== addrInput) addrSuggest.classList.add('hidden');
+      if (!mealSuggest.contains(e.target)) mealSuggest.classList.add('hidden');
+    });
+
+    // GPS Button
+    document.getElementById('gps-btn').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        showToast('GPS is not supported in this browser. Use address search or "Pick on Map".');
+        return;
+      }
+      showToast('Locating you via GPS...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setHotelAnchor('My Current GPS Location', pos.coords.latitude, pos.coords.longitude),
+        () => showToast('GPS unavailable or blocked. Try searching an address or clicking "Pick on Map".'),
+        { enableHighAccuracy: true, timeout: 7000 }
+      );
+    });
+
+    // Pick on Map for Hotel, Lunch, or Dinner
+    function startPickMode(target) {
+      if (state.pickTarget === target) {
+        state.pickTarget = null;
+      } else {
+        state.pickTarget = target;
+      }
+      const active = state.pickTarget !== null;
+      document.getElementById('pick-banner').classList.toggle('hidden', !active);
+      if (active) {
+        const names = { hotel: 'Hotel / Home Base', lunch: 'Lunch Anchor', dinner: 'Dinner Anchor' };
+        document.getElementById('pick-banner-text').textContent = `Click anywhere on the map to set your ${names[state.pickTarget]}.`;
+      }
+      map.getContainer().style.cursor = active ? 'crosshair' : '';
+    }
+
+    document.getElementById('pick-map-btn').addEventListener('click', () => startPickMode('hotel'));
+    document.getElementById('lunch-pick-btn').addEventListener('click', () => startPickMode('lunch'));
+    document.getElementById('dinner-pick-btn').addEventListener('click', () => startPickMode('dinner'));
+    document.getElementById('cancel-pick-btn').addEventListener('click', () => startPickMode(null));
+
+    map.on('click', (e) => {
+      if (!state.pickTarget) return;
+      const target = state.pickTarget;
+      state.pickTarget = null;
+      document.getElementById('pick-banner').classList.add('hidden');
+      map.getContainer().style.cursor = '';
+      const label = `Pinned (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`;
+      if (target === 'hotel') setHotelAnchor(label, e.latlng.lat, e.latlng.lng);
+      else setMealAnchor(target, label, e.latlng.lat, e.latlng.lng);
+    });
+
+    document.getElementById('reset-anchor-btn').addEventListener('click', () => {
+      addrInput.value = '';
+      setHotelAnchor(DEFAULT_ANCHOR.label, DEFAULT_ANCHOR.lat, DEFAULT_ANCHOR.lng);
+    });
+
+    // Basemap & Fit View
+    document.getElementById('layer-street-btn').addEventListener('click', () => {
+      if (map.hasLayer(topoTiles)) map.removeLayer(topoTiles);
+      if (!map.hasLayer(streetTiles)) map.addLayer(streetTiles);
+      document.getElementById('layer-street-btn').className = 'px-2.5 py-1 rounded bg-slate-900 text-white transition';
+      document.getElementById('layer-topo-btn').className = 'px-2.5 py-1 rounded text-slate-700 hover:bg-slate-100 transition';
+    });
+    document.getElementById('layer-topo-btn').addEventListener('click', () => {
+      if (map.hasLayer(streetTiles)) map.removeLayer(streetTiles);
+      if (!map.hasLayer(topoTiles)) map.addLayer(topoTiles);
+      document.getElementById('layer-topo-btn').className = 'px-2.5 py-1 rounded bg-slate-900 text-white transition';
+      document.getElementById('layer-street-btn').className = 'px-2.5 py-1 rounded text-slate-700 hover:bg-slate-100 transition';
+    });
+    document.getElementById('fit-bounds-btn').addEventListener('click', () => {
+      const pts = [];
+      if (state.activeTab === 'plan') {
+        buildRouteNodes().forEach(n => pts.push([n.lat, n.lng]));
+      } else {
+        getFilteredActivities().forEach(a => pts.push([a.lat, a.lng]));
+        pts.push([state.anchor.lat, state.anchor.lng]);
+      }
+      if (pts.length > 0) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 15 });
+    });
+
+    // =========================================================================
+    // 7B. BONUS NON-OFFBEAT SPOTS & AI TRIP ASSISTANT
+    // =========================================================================
+    const BONUS_PLACES = [
+      { id: 'b_gerbeaud', num: '★', title: 'Café Gerbeaud', neighborhood: 'Lipótváros & Belváros (V)', category: 'Cafés & Bars', address: 'Vörösmarty tér 7-8, 1051', lat: 47.4970139, lng: 19.0504167, hours: daily('9 AM–8 PM'), summary: 'Iconic 1858 Budapest confectionery on Vörösmarty Square, famous for Gerbeaud slice and grand salons.' },
+      { id: 'b_mazeltov', num: '★', title: 'Mazel Tov', neighborhood: 'Jewish Quarter (VII)', category: 'Food & Markets', address: 'Akácfa utca 47, 1073', lat: 47.500255, lng: 19.065538, hours: daily('12 PM–12 AM'), summary: 'Lush, fairy-lit courtyard ruin restaurant serving Middle Eastern & Mediterranean dishes in the Jewish Quarter.' },
+      { id: 'b_hospital', num: '★', title: 'Hospital in the Rock Nuclear Bunker Museum', neighborhood: 'Castle Hill & Buda (I)', category: 'Museums & Art', address: 'Lovas út 4/c, 1012', lat: 47.500992, lng: 19.031476, hours: daily('10 AM–8 PM'), summary: 'Secret WWII subterranean hospital and Cold War nuclear bunker beneath Buda Castle (guided tours only).' },
+      { id: 'b_memento', num: '★', title: 'Memento Park (Statue Park)', neighborhood: 'Újbuda & Gellért Hill (XI)', category: 'Museums & Art', address: 'Balatoni út / Szabadkai utca, 1223', lat: 47.42632, lng: 19.00024, hours: daily('10 AM–6 PM'), summary: 'Open-air museum of monumental Communist-era statues (Lenin, Marx, Engels, Stalin’s boots) in southern Buda.' }
+    ];
+
+    function loadCustomPlaces() {
+      try {
+        const saved = localStorage.getItem('obp_custom_places_v1');
+        const list = saved ? JSON.parse(saved) : [];
+        const combined = [...BONUS_PLACES, ...(Array.isArray(list) ? list : [])];
+        combined.forEach(p => {
+          if (!ACTIVITIES.some(a => a.id === p.id)) {
+            ACTIVITIES.push(p);
+          }
+        });
+      } catch (_) {
+        BONUS_PLACES.forEach(p => { if (!ACTIVITIES.some(a => a.id === p.id)) ACTIVITIES.push(p); });
+      }
+    }
+
+    function saveCustomPlace(place) {
+      try {
+        const saved = localStorage.getItem('obp_custom_places_v1');
+        const list = saved ? JSON.parse(saved) : [];
+        if (!list.some(x => x.id === place.id)) {
+          list.push(place);
+          localStorage.setItem('obp_custom_places_v1', JSON.stringify(list));
+        }
+      } catch (_) {}
+    }
+
+    const chatMessagesEl = document.getElementById('chat-messages');
+    const chatHistory = [];
+
+    function getGeminiKey() {
+      try { return localStorage.getItem('obp_gemini_key_v1') || ''; } catch (_) { return ''; }
+    }
+
+    function updateAiModeUI() {
+      const hasKey = !!getGeminiKey();
+      const dot = document.getElementById('ai-mode-dot');
+      const lbl = document.getElementById('ai-mode-label');
+      if (dot && lbl) {
+        dot.className = hasKey ? 'w-2 h-2 rounded-full bg-emerald-500 shrink-0' : 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+        lbl.textContent = hasKey ? 'Gemini + Live Search' : 'Local AI';
+      }
+    }
+
+    function appendChatBubble(role, text, actions = [], sources = []) {
+      chatHistory.push({ role, text, actions, sources });
+      const wrap = document.createElement('div');
+      wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+      const bubble = document.createElement('div');
+      bubble.className = role === 'user'
+        ? 'max-w-[85%] bg-slate-900 text-white text-xs rounded-2xl rounded-br-sm px-3 py-2 leading-relaxed'
+        : 'max-w-[94%] bg-white border border-slate-200 text-slate-800 text-xs rounded-2xl rounded-bl-sm px-3 py-2.5 leading-relaxed shadow-sm space-y-2';
+
+      const p = document.createElement('div');
+      p.innerHTML = escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
+      bubble.appendChild(p);
+
+      if (actions.length > 0) {
+        const actWrap = document.createElement('div');
+        actWrap.className = 'flex flex-wrap gap-1.5 pt-1';
+        actions.forEach(act => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-2 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-semibold transition';
+          btn.textContent = act.label;
+          btn.addEventListener('click', act.onClick);
+          actWrap.appendChild(btn);
+        });
+        bubble.appendChild(actWrap);
+      }
+
+      if (sources.length > 0) {
+        const srcWrap = document.createElement('div');
+        srcWrap.className = 'flex flex-wrap gap-1 pt-1 border-t border-slate-100 text-[10px]';
+        sources.slice(0, 4).forEach(src => {
+          const a = document.createElement('a');
+          a.href = src.uri;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.className = 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:text-amber-700 truncate max-w-[160px]';
+          a.textContent = src.title || 'Source ↗';
+          srcWrap.appendChild(a);
+        });
+        bubble.appendChild(srcWrap);
+      }
+
+      wrap.appendChild(bubble);
+      chatMessagesEl.appendChild(wrap);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      return wrap;
+    }
+
+    async function callGeminiWithLiveSearch(userPrompt) {
+      const apiKey = getGeminiKey();
+      if (!apiKey) return null;
+
+      const td = getTripDateObj(state.selectedDate);
+      const dp = dayPlan();
+      const nodes = buildRouteNodes();
+      const routeSummary = nodes.map((n, i) => `${i + 1}. ${n.label} (${n.lat.toFixed(4)}, ${n.lng.toFixed(4)})`).join('\n');
+
+      const sysText = `You are a proactive Budapest trip planner assistant embedded in an interactive map app.
+Current Planning Date: ${td.full}, 2026 (${td.note}).
+Hotel / Home Base: ${state.anchor.label} (${state.anchor.lat}, ${state.anchor.lng}).
+Travel Mode: ${state.travelMode}.
+Current Planned Route for ${td.full}:
+${routeSummary || 'No stops yet.'}
+Lunch Anchor: ${dp.lunchAnchor ? dp.lunchAnchor.label : 'None'}.
+Dinner Anchor: ${dp.dinnerAnchor ? dp.dinnerAnchor.label : 'None'}.
+
+Use Google Search to verify live opening hours (especially Christmas Dec 24-26 holiday closures in Budapest!), real-time recommendations for coffee shops, snack spots, bars, or restaurants near the planned route, and suggest concrete refinements.
+Keep your answer concise and practical. If you recommend specific new Budapest places to add, include a JSON block at the very end in this exact format so the app can create 1-click "+ Add" buttons:
+\`\`\`json
+{"suggestions":[{"title":"Place Name","address":"Street, Budapest","lat":47.50,"lng":19.06,"category":"Cafés & Bars","segment":"afternoon","hours":"8 AM–6 PM","note":"Why it fits"}]}
+\`\`\`
+Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés & Bars", "Baths & Outdoors", "Music & Culture", "Architecture & Walks", "Transit & Quirky". Valid segments: "morning", "afternoon", "evening", "lunch", "dinner".`;
+
+      const modelsToTry = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+      let data = null;
+      let lastErr = '';
+      let usedSearch = true;
+
+      // Try with Google Search grounding first; if 429 (Free Tier has 0 Search grounding quota), retry without tools
+      for (const withSearch of [true, false]) {
+        for (const modelId of modelsToTry) {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const payload = {
+            systemInstruction: { parts: [{ text: sysText }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }]
+          };
+          if (withSearch) payload.tools = [{ google_search: {} }];
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            data = await res.json();
+            usedSearch = withSearch;
+            break;
+          }
+          const errTxt = await res.text();
+          lastErr = `Gemini API error (${res.status}): ${errTxt.slice(0, 140)}`;
+          if (res.status === 429 && withSearch) break; // immediately fall back to non-search Free Tier
+          if (res.status !== 404 && res.status !== 503 && res.status !== 429) break;
+        }
+        if (data) break;
+      }
+      if (!data) {
+        throw new Error(lastErr || 'Gemini API request failed');
+      }
+      const cand = data.candidates && data.candidates[0];
+      if (!cand || !cand.content || !cand.content.parts) throw new Error('Empty Gemini response');
+
+      const fullText = cand.content.parts.map(p => p.text || '').join('\n').trim();
+      const chunks = cand.groundingMetadata?.groundingChunks || [];
+      const sources = chunks.map(c => c.web).filter(w => w && w.uri).map(w => ({ uri: w.uri, title: w.title }));
+
+      let displayText = fullText;
+      let suggestions = [];
+      const jsonMatch = fullText.match(/```json\s*([\s\S]*?)```/i);
+      if (jsonMatch) {
+        displayText = fullText.replace(jsonMatch[0], '').trim();
+        try {
+          const parsed = JSON.parse(jsonMatch[1]);
+          if (Array.isArray(parsed.suggestions)) suggestions = parsed.suggestions;
+        } catch (_) {}
+      }
+
+      if (!usedSearch) {
+        displayText += '\n\n*(Answered using Gemini 3.6 Free Tier; live Google Search grounding requires a Paid Tier billing account in Google AI Studio.)*';
+      }
+      return { displayText, suggestions, sources };
+    }
+
+    function initChatWelcome() {
+      chatMessagesEl.innerHTML = '';
+      appendChatBubble(
+        'assistant',
+        `Hi! I'm your Budapest Trip Assistant for ${state.selectedDay}.\nI can add any Budapest spot (even outside Offbeat Budapest), remove or move stops, switch to Uber/Car or Transit, and check your route for closed venues or better pacing.`
+      );
+    }
+
+    function detectSegmentFromText(text) {
+      const t = text.toLowerCase();
+      if (t.includes('lunch')) return 'lunch';
+      if (t.includes('dinner')) return 'dinner';
+      if (t.includes('afternoon')) return 'afternoon';
+      if (t.includes('evening') || t.includes('night')) return 'evening';
+      if (t.includes('morning')) return 'morning';
+      return (dayPlan().lunchAnchor || dayPlan().dinnerAnchor) ? state.activeSegment : 'morning';
+    }
+
+    function findActivityByName(query) {
+      const q = query.toLowerCase().trim();
+      return ACTIVITIES.find(a => a.title.toLowerCase().includes(q)) ||
+             ACTIVITIES.find(a => q.split(/\s+/).filter(w => w.length > 3).some(w => a.title.toLowerCase().includes(w)));
+    }
+
+    async function handleChatQuery(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+      appendChatBubble('user', text);
+      const low = text.toLowerCase();
+
+      // If Gemini API key is configured, use frontier model + live Google Search for open-ended / web queries
+      // (while still executing direct local UI commands like "optimize" or "remove stop 2" instantaneously)
+      const isDirectUiCmd = low.startsWith('remove ') || low.startsWith('drop ') || low.startsWith('move ') || low === 'optimize' || low.includes('optimize for uber');
+      if (getGeminiKey() && !isDirectUiCmd) {
+        const thinkingEl = appendChatBubble('assistant', 'Searching live web & analyzing your route...');
+        try {
+          const aiRes = await callGeminiWithLiveSearch(text);
+          if (thinkingEl && thinkingEl.parentNode) thinkingEl.parentNode.removeChild(thinkingEl);
+          if (aiRes) {
+            const actions = aiRes.suggestions.map(sg => ({
+              label: `+ Add ${sg.title.slice(0, 22)} (${sg.segment || 'route'})`,
+              onClick: async () => {
+                let lat = parseFloat(sg.lat);
+                let lng = parseFloat(sg.lng);
+                if (!lat || !lng) {
+                  const geo = await geocodeBudapest(sg.title + ' ' + (sg.address || ''));
+                  if (geo.length) { lat = geo[0].lat; lng = geo[0].lng; }
+                }
+                if (!lat || !lng) { showToast('Could not locate coordinates for ' + sg.title); return; }
+                if (sg.segment === 'lunch' || sg.segment === 'dinner') {
+                  setMealAnchor(sg.segment, sg.title, lat, lng);
+                  return;
+                }
+                const spot = {
+                  id: 'c_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                  num: '+',
+                  title: sg.title,
+                  neighborhood: 'AI Web Pick',
+                  category: CATEGORIES[sg.category] ? sg.category : 'Cafés & Bars',
+                  address: sg.address || 'Budapest',
+                  lat, lng,
+                  hours: daily(sg.hours || 'Check Maps'),
+                  summary: sg.note || 'Added via Gemini Live Search.'
+                };
+                ACTIVITIES.push(spot);
+                saveCustomPlace(spot);
+                const seg = ['morning', 'afternoon', 'evening'].includes(sg.segment) ? sg.segment : 'afternoon';
+                dayPlan().segments[seg].push(spot.id);
+                saveState();
+                renderAll();
+                showToast(`Added "${spot.title}" to ${seg}!`);
+              }
+            }));
+            appendChatBubble('assistant', aiRes.displayText, actions, aiRes.sources);
+            return;
+          }
+        } catch (err) {
+          if (thinkingEl && thinkingEl.parentNode) thinkingEl.parentNode.removeChild(thinkingEl);
+          appendChatBubble('assistant', `Live Gemini Search error: ${err.message}. Falling back to local assistant...`);
+        }
+      }
+
+      // 1. Mode switch / Optimize
+      if (low.includes('uber') || low.includes('rideshare') || low.includes('lyft') || low.includes('bolt') || low.includes('car')) {
+        state.travelMode = low.includes('only') ? 'driving' : 'auto_uber';
+        document.getElementById('gmaps-mode').value = state.travelMode;
+        if (allPlanIds().length >= 2) {
+          document.getElementById('optimize-plan-btn').click();
+        } else {
+          renderAll();
+        }
+        appendChatBubble('assistant', `Switched routing & optimizer to ${state.travelMode === 'driving' ? 'Uber / Car Only' : 'Walk + Uber/Car (Uber for legs > 1.2 km)'} and updated your ${state.selectedDay} route.`);
+        return;
+      }
+
+      if (low.includes('optimize') || low.includes('reorder') || low.includes('best order')) {
+        if (allPlanIds().length < 2) {
+          appendChatBubble('assistant', `You need at least 2 stops in your ${state.selectedDay} route before optimizing. Want me to suggest nearby stops to add?`, [
+            { label: 'Suggest nearby stops', onClick: () => handleChatQuery('Suggest stops near my hotel') }
+          ]);
+        } else {
+          document.getElementById('optimize-plan-btn').click();
+          appendChatBubble('assistant', `Optimized your ${state.selectedDay} route order! Check the Day Route tab to see the updated sequence and leg times.`);
+        }
+        return;
+      }
+
+      // 2. Check for closed spots / route audit
+      if (low.includes('closed') || low.includes('check') || low.includes('audit') || low.includes('review')) {
+        const ids = allPlanIds();
+        if (ids.length === 0) {
+          const closedToday = ACTIVITIES.filter(a => getDayStatus(a, state.selectedDay).isClosed).slice(0, 5);
+          appendChatBubble(
+            'assistant',
+            `Your ${state.selectedDay} route is currently empty. FYI, on ${state.selectedDay}, ${closedToday.length ? closedToday.map(c => c.title).join(', ') + ' are closed' : 'all curated spots are open'}.`
+          );
+          return;
+        }
+        const closedStops = ids.map(id => ACTIVITIES.find(a => a.id === id)).filter(a => a && getDayStatus(a, state.selectedDay).isClosed);
+        if (closedStops.length > 0) {
+          appendChatBubble(
+            'assistant',
+            `Heads up: on ${state.selectedDay}, ${closedStops.map(c => c.title).join(', ')} ${closedStops.length > 1 ? 'are' : 'is'} marked Closed.`,
+            [{
+              label: 'Remove Closed Stops',
+              onClick: () => {
+                closedStops.forEach(c => {
+                  const seg = findSegmentOf(c.id);
+                  if (seg) dayPlan().segments[seg] = dayPlan().segments[seg].filter(x => x !== c.id);
+                });
+                saveState();
+                renderAll();
+                appendChatBubble('assistant', `Removed ${closedStops.length} closed stop(s) from ${state.selectedDay}.`);
+              }
+            }]
+          );
+        } else {
+          appendChatBubble('assistant', `All ${ids.length} stops in your ${state.selectedDay} route are open on ${state.selectedDay}!`);
+        }
+        return;
+      }
+
+      // 3. Remove / Subtract
+      if (low.startsWith('remove ') || low.startsWith('drop ') || low.startsWith('delete ') || low.includes('subtract ')) {
+        const target = text.replace(/^(remove|drop|delete|subtract)\s+/i, '').replace(/from.*$/i, '').trim();
+        const stopMatch = target.match(/stop\s*#?(\d+)/i);
+        if (stopMatch) {
+          const idx = parseInt(stopMatch[1], 10) - 1;
+          const ids = allPlanIds();
+          if (idx >= 0 && idx < ids.length) {
+            const item = ACTIVITIES.find(a => a.id === ids[idx]);
+            window.togglePlan(ids[idx]);
+            appendChatBubble('assistant', `Removed Stop #${idx + 1} (${item ? item.title : 'spot'}) from ${state.selectedDay}.`);
+            return;
+          }
+        }
+        const found = findActivityByName(target);
+        if (found && findSegmentOf(found.id)) {
+          window.togglePlan(found.id);
+          appendChatBubble('assistant', `Removed "${found.title}" from your ${state.selectedDay} route.`);
+        } else {
+          appendChatBubble('assistant', `I couldn't find "${target}" in your ${state.selectedDay} route.`);
+        }
+        return;
+      }
+
+      // 4. Move stop between segments
+      if (low.startsWith('move ')) {
+        const toSeg = detectSegmentFromText(low);
+        const namePart = text.replace(/^move\s+/i, '').replace(/\s+to\s+(morning|afternoon|evening).*$/i, '').trim();
+        const found = findActivityByName(namePart);
+        const curSeg = found ? findSegmentOf(found.id) : null;
+        if (found && curSeg && ['morning', 'afternoon', 'evening'].includes(toSeg)) {
+          window.moveStopToSegment(found.id, curSeg, toSeg);
+          appendChatBubble('assistant', `Moved "${found.title}" from ${curSeg} to ${toSeg}.`);
+        } else {
+          appendChatBubble('assistant', `To move a stop, make sure it's in your route and specify morning, afternoon, or evening (e.g. "Move Parliament to afternoon").`);
+        }
+        return;
+      }
+
+      // 5. Hotel break command
+      if (low.includes('hotel break') || low.includes('return to hotel')) {
+        if (low.includes('lunch')) dayPlan().breakAfterLunch = true;
+        else if (low.includes('dinner')) dayPlan().breakBeforeDinner = true;
+        else dayPlan().returnToHotel = true;
+        saveState();
+        renderAll();
+        appendChatBubble('assistant', `Added a hotel stop to your ${state.selectedDay} route.`);
+        return;
+      }
+
+      // 6. Add destination (Offbeat OR Non-Offbeat via BONUS_PLACES / Photon geocoding)
+      if (low.startsWith('add ') || low.startsWith('include ') || low.startsWith('put ')) {
+        const targetSeg = detectSegmentFromText(low);
+        const cleanName = text
+          .replace(/^(add|include|put)\s+/i, '')
+          .replace(/\s+(to|for|in|at)\s+(the\s+)?(morning|afternoon|evening|lunch|dinner|route|plan).*$/i, '')
+          .trim();
+
+        let spot = findActivityByName(cleanName);
+        if (!spot) {
+          const geo = await geocodeBudapest(cleanName);
+          if (geo.length > 0) {
+            const top = geo[0];
+            spot = {
+              id: 'c_' + Date.now(),
+              num: '+',
+              title: cleanName.replace(/\b\w/g, c => c.toUpperCase()),
+              neighborhood: 'Custom Budapest Spot',
+              category: targetSeg === 'lunch' || targetSeg === 'dinner' ? 'Food & Markets' : 'Sights & History',
+              address: top.label,
+              lat: top.lat,
+              lng: top.lng,
+              hours: daily('Hours vary (check Maps)'),
+              summary: 'Custom destination added via AI Trip Assistant.'
+            };
+            ACTIVITIES.push(spot);
+            saveCustomPlace(spot);
+          }
+        }
+
+        if (!spot) {
+          appendChatBubble('assistant', `I couldn't locate "${cleanName}" in Budapest. Try including a street name or neighborhood.`);
+          return;
+        }
+
+        if (targetSeg === 'lunch' || targetSeg === 'dinner') {
+          setMealAnchor(targetSeg, spot.title, spot.lat, spot.lng);
+          appendChatBubble('assistant', `Set "${spot.title}" (${spot.address}) as your ${targetSeg} anchor for ${state.selectedDay}!`);
+          return;
+        }
+
+        if (!findSegmentOf(spot.id)) {
+          dayPlan().segments[targetSeg].push(spot.id);
+          saveState();
+          renderAll();
+        }
+        const dayStat = getDayStatus(spot, state.selectedDay);
+        appendChatBubble(
+          'assistant',
+          `Added "${spot.title}" to your ${targetSeg} on ${state.selectedDay} (${state.selectedDay}: ${dayStat.text}).`,
+          [
+            { label: 'Show on Map', onClick: () => window.focusActivity(spot.id) },
+            { label: 'View Day Route', onClick: () => switchTab('plan') }
+          ]
+        );
+        return;
+      }
+
+      // 7. Swap / Replace spot
+      if (low.includes('swap ') || low.includes('replace ')) {
+        const parts = low.split(/\s+(?:for|with)\s+/i);
+        const oldName = parts[0].replace(/^(swap|replace)\s+/i, '').trim();
+        const foundOld = findActivityByName(oldName);
+        if (foundOld && findSegmentOf(foundOld.id)) {
+          const seg = findSegmentOf(foundOld.id);
+          const used = allPlanIds();
+          const alt = ACTIVITIES
+            .filter(a => !used.includes(a.id) && a.category === foundOld.category && !getDayStatus(a, state.selectedDay).isClosed)
+            .map(a => ({ ...a, km: haversineKm(foundOld.lat, foundOld.lng, a.lat, a.lng) }))
+            .sort((a, b) => a.km - b.km)[0];
+          if (alt) {
+            dayPlan().segments[seg] = dayPlan().segments[seg].map(id => id === foundOld.id ? alt.id : id);
+            saveState();
+            renderAll();
+            appendChatBubble('assistant', `Swapped "${foundOld.title}" for nearby "${alt.title}" (${formatDist(alt.km)} away, open ${getDayStatus(alt, state.selectedDay).text}) in your ${seg}.`);
+            return;
+          }
+        }
+      }
+
+      // 8. Full-day or time-block auto-plan ("plan a day", "suggest a morning")
+      if (low.includes('plan a') || low.includes('build a') || low.includes('create a') || low.includes('itinerary')) {
+        const used = allPlanIds();
+        const openPool = ACTIVITIES.filter(a => !used.includes(a.id) && !getDayStatus(a, state.selectedDay).isClosed);
+        const mornPick = openPool.find(a => (BEST_TIME_BY_ID[a.id]?.slot === 'morning')) || openPool[0];
+        const aftPick = openPool.find(a => a.id !== mornPick?.id && (!BEST_TIME_BY_ID[a.id] || BEST_TIME_BY_ID[a.id].slot === 'afternoon'));
+        const evePick = openPool.find(a => a.id !== mornPick?.id && a.id !== aftPick?.id && BEST_TIME_BY_ID[a.id]?.slot === 'evening');
+        const picks = [
+          mornPick && { seg: 'morning', item: mornPick },
+          aftPick && { seg: 'afternoon', item: aftPick },
+          evePick && { seg: 'evening', item: evePick }
+        ].filter(Boolean);
+
+        if (picks.length > 0) {
+          const desc = picks.map(p => `• ${p.seg.toUpperCase()}: ${p.item.title} (${getDayStatus(p.item, state.selectedDay).text})`).join('\n');
+          appendChatBubble(
+            'assistant',
+            `Here is a balanced ${state.selectedDay} starter based on opening hours & best times of day:\n${desc}`,
+            [{
+              label: 'Apply All to Day Route',
+              onClick: () => {
+                picks.forEach(p => {
+                  if (!findSegmentOf(p.item.id)) dayPlan().segments[p.seg].push(p.item.id);
+                });
+                runSmartOptimize();
+                switchTab('plan');
+              }
+            }]
+          );
+          return;
+        }
+      }
+
+      // 9. Dynamic Keyword / Vibe / Category / Neighborhood / Time-of-Day Matcher
+      const kwMap = [
+        { keys: ['food', 'eat', 'hungry', 'market', 'goulash', 'langos', 'lángos', 'dinner', 'lunch', 'restaurant'], cat: 'Food & Markets' },
+        { keys: ['cafe', 'café', 'coffee', 'bar', 'drink', 'wine', 'ruin', 'pastry', 'cake'], cat: 'Cafés & Bars' },
+        { keys: ['museum', 'art', 'gallery', 'history', 'exhibit', 'rain', 'rainy', 'indoor'], cat: 'Museums & Art' },
+        { keys: ['bath', 'spa', 'thermal', 'park', 'hike', 'outdoor', 'nature', 'walk'], cat: 'Baths & Outdoors' },
+        { keys: ['music', 'concert', 'opera', 'jazz', 'live'], cat: 'Music & Culture' },
+        { keys: ['architecture', 'building', 'library', 'bridge', 'street'], cat: 'Architecture & Walks' },
+        { keys: ['sight', 'church', 'synagogue', 'castle', 'monument', 'view', 'panorama'], cat: 'Sights & History' },
+        { keys: ['quirky', 'train', 'boat', 'cruise', 'tram', 'subway', 'funicular', 'kids', 'family'], cat: 'Transit & Quirky' }
+      ];
+      const matchedCats = kwMap.filter(m => m.keys.some(k => low.includes(k))).map(m => m.cat);
+      const wantNight = low.includes('night') || low.includes('evening') || low.includes('sunset') || low.includes('late');
+      const wantMorning = low.includes('morning') || low.includes('breakfast');
+
+      const ref = (low.includes('lunch') && dayPlan().lunchAnchor)
+        ? { label: 'Lunch', ...dayPlan().lunchAnchor }
+        : (low.includes('dinner') && dayPlan().dinnerAnchor)
+          ? { label: 'Dinner', ...dayPlan().dinnerAnchor }
+          : { label: 'Hotel', ...state.anchor };
+
+      const used = allPlanIds();
+      let candidates = ACTIVITIES
+        .filter(a => !used.includes(a.id))
+        .filter(a => !getDayStatus(a, state.selectedDay).isClosed);
+
+      if (matchedCats.length > 0) {
+        candidates = candidates.filter(a => matchedCats.includes(a.category));
+      }
+      if (wantNight) {
+        const nightOnes = candidates.filter(a => BEST_TIME_BY_ID[a.id]?.slot === 'evening' || parseCloseHour(getDayStatus(a, state.selectedDay).text) >= 20);
+        if (nightOnes.length > 0) candidates = nightOnes;
+      } else if (wantMorning) {
+        const mornOnes = candidates.filter(a => BEST_TIME_BY_ID[a.id]?.slot === 'morning');
+        if (mornOnes.length > 0) candidates = mornOnes;
+      }
+
+      // Neighborhood or free-text match
+      const words = low.split(/[^a-z0-9áéíóöőúüű]+/).filter(w => w.length > 3 && !['what','where','when','which','that','this','with','from','about','near','good','best','some','spots','places','things','budapest','today','route'].includes(w));
+      if (words.length > 0 && matchedCats.length === 0) {
+        const textHits = candidates.filter(a => words.some(w =>
+          a.title.toLowerCase().includes(w) ||
+          a.neighborhood.toLowerCase().includes(w) ||
+          a.summary.toLowerCase().includes(w)
+        ));
+        if (textHits.length > 0) candidates = textHits;
+      }
+
+      const picks = candidates
+        .map(a => ({ ...a, km: haversineKm(ref.lat, ref.lng, a.lat, a.lng) }))
+        .sort((a, b) => a.km - b.km)
+        .slice(0, 3);
+
+      if (picks.length > 0) {
+        const contextLabel = matchedCats.length ? matchedCats.join(' / ') : (wantNight ? 'evening/night' : (wantMorning ? 'morning' : 'open'));
+        const lines = picks.map(p => {
+          const bt = BEST_TIME_BY_ID[p.id];
+          const note = bt ? ` — ${bt.reason}` : '';
+          return `• #${p.num} ${p.title} (${formatDist(p.km)} from ${ref.label}, ${state.selectedDay}: ${getDayStatus(p, state.selectedDay).text})${note}`;
+        }).join('\n');
+        appendChatBubble(
+          'assistant',
+          `Top ${contextLabel} picks for ${state.selectedDay} near ${ref.label}:\n${lines}\n(Note: I run locally in your browser without a live external LLM, so I match your question against Budapest hours, categories, and live geocoding.)`,
+          picks.map(p => ({
+            label: `+ Add ${p.title.slice(0, 18)}`,
+            onClick: () => window.togglePlan(p.id)
+          }))
+        );
+      } else {
+        appendChatBubble('assistant', `No matching open spots found for that filter on ${state.selectedDay}. Try "Add [any place name]", "Plan a day", "Swap [spot] for...", or "Optimize for Uber/Car".`);
+      }
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      const val = inp.value;
+      inp.value = '';
+      handleChatQuery(val);
+    });
+    document.querySelectorAll('.chat-chip').forEach(btn => {
+      btn.addEventListener('click', () => handleChatQuery(btn.getAttribute('data-prompt')));
+    });
+    document.getElementById('chat-clear-btn').addEventListener('click', initChatWelcome);
+    document.getElementById('toggle-ai-key-btn').addEventListener('click', () => {
+      const box = document.getElementById('ai-key-box');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('gemini-key-input').value = getGeminiKey();
+      }
+    });
+    document.getElementById('save-gemini-key-btn').addEventListener('click', () => {
+      const k = document.getElementById('gemini-key-input').value.trim();
+      if (!k) { showToast('Paste a valid Gemini API key first.'); return; }
+      try { localStorage.setItem('obp_gemini_key_v1', k); } catch (_) {}
+      document.getElementById('ai-key-box').classList.add('hidden');
+      updateAiModeUI();
+      showToast('Gemini + Live Google Search enabled!');
+    });
+    document.getElementById('clear-gemini-key-btn').addEventListener('click', () => {
+      try { localStorage.removeItem('obp_gemini_key_v1'); } catch (_) {}
+      document.getElementById('gemini-key-input').value = '';
+      updateAiModeUI();
+      showToast('Removed Gemini API key (back to Local AI).');
+    });
+
+    // =========================================================================
+    // 7C. SHARE ITINERARY (TEXT, GOOGLE MAPS LINK, BROWSER CODE & HASH)
+    // =========================================================================
+    function copyToClipboard(text, okMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+      } else {
+        fallbackCopy(text, okMsg);
+      }
+    }
+
+    function fallbackCopy(text, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(okMsg);
+      } catch (_) {
+        showToast('Copy manually from the box above.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function encodeSharePayload() {
+      const dp = dayPlan();
+      const customUsed = allPlanIds()
+        .map(id => ACTIVITIES.find(a => a.id === id))
+        .filter(a => a && String(a.id).startsWith('c_'));
+      const payload = {
+        d: state.selectedDay,
+        m: state.travelMode,
+        a: state.anchor,
+        p: dp,
+        c: customUsed
+      };
+      const json = JSON.stringify(payload);
+      const b64 = btoa(unescape(encodeURIComponent(json)));
+      return 'OBP1:' + b64;
+    }
+
+    function applyImportedPayload(raw) {
+      let str = (raw || '').trim();
+      if (!str) return false;
+      if (str.includes('#plan=')) {
+        str = str.split('#plan=')[1].split('&')[0];
+      }
+      if (str.startsWith('OBP1:')) str = str.slice(5);
+      try {
+        const json = decodeURIComponent(escape(atob(str)));
+        const data = JSON.parse(json);
+        if (!data || !data.p) return false;
+
+        if (Array.isArray(data.c)) {
+          data.c.forEach(cp => {
+            if (cp && cp.id && !ACTIVITIES.some(a => a.id === cp.id)) {
+              ACTIVITIES.push(cp);
+              saveCustomPlace(cp);
+            }
+          });
+        }
+        if (data.a && typeof data.a.lat === 'number' && typeof data.a.lng === 'number') {
+          state.anchor = data.a;
+        }
+        if (data.d && DAYS.includes(data.d)) {
+          state.selectedDay = data.d;
+          document.getElementById('day-select').value = data.d;
+        }
+        if (data.m) {
+          state.travelMode = data.m;
+          document.getElementById('gmaps-mode').value = data.m;
+        }
+        const dp = dayPlan();
+        dp.lunchAnchor = data.p.lunchAnchor || null;
+        dp.dinnerAnchor = data.p.dinnerAnchor || null;
+        dp.breakAfterLunch = !!data.p.breakAfterLunch;
+        dp.breakBeforeDinner = !!data.p.breakBeforeDinner;
+        dp.returnToHotel = !!data.p.returnToHotel;
+        dp.segments = { morning: [], afternoon: [], evening: [] };
+        if (data.p.segments) {
+          ['morning', 'afternoon', 'evening'].forEach(k => {
+            if (Array.isArray(data.p.segments[k])) {
+              dp.segments[k] = data.p.segments[k].filter(id => ACTIVITIES.some(a => a.id === id));
+            }
+          });
+        }
+        saveState();
+        renderAll();
+        switchTab('plan');
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function buildShareableText() {
+      const nodes = buildRouteNodes();
+      const gmapsUrl = gmapsFullRouteUrl(nodes);
+      const code = encodeSharePayload();
+      const lines = [`Budapest ${state.selectedDay} Itinerary (Offbeat Budapest Explorer)`];
+      lines.push(`Home Base: ${state.anchor.label}`);
+      lines.push('');
+
+      nodes.forEach((node, idx) => {
+        if (idx > 0) {
+          const prev = nodes[idx - 1];
+          const km = haversineKm(prev.lat, prev.lng, node.lat, node.lng);
+          const rec = getLegRecommendation(km);
+          lines.push(`   -> ${rec.label} ${formatDist(km)} (~${rec.minutes} min)`);
+        }
+        if (node.kind === 'hotel') {
+          lines.push(idx === 0 ? `Start: ${state.anchor.label}` : `${node.hotelRole || 'Return'}: ${state.anchor.label}`);
+        } else if (node.kind === 'lunch' || node.kind === 'dinner') {
+          lines.push(`${node.label}`);
+        } else if (node.kind === 'stop' && node.item) {
+          const st = getDayStatus(node.item, state.selectedDay);
+          lines.push(`${node.stopNum}. ${node.item.title} (${state.selectedDay}: ${st.text})`);
+        }
+      });
+
+      lines.push('');
+      lines.push(`Open Route in Google Maps: ${gmapsUrl}`);
+      lines.push('');
+      lines.push(`Browser Import Code: ${code}`);
+      return lines.join('\n');
+    }
+
+    function openShareModal() {
+      const text = buildShareableText();
+      const code = encodeSharePayload();
+      document.getElementById('share-text-area').value = text;
+      document.getElementById('share-code-input').value = code;
+      document.getElementById('sms-share-link').href = `sms:?&body=${encodeURIComponent(text)}`;
+      document.getElementById('share-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('share-plan-btn').addEventListener('click', openShareModal);
+    document.getElementById('close-share-modal-btn').addEventListener('click', () => {
+      document.getElementById('share-modal').classList.add('hidden');
+    });
+    document.getElementById('share-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'share-modal') document.getElementById('share-modal').classList.add('hidden');
+    });
+
+    document.getElementById('copy-text-btn').addEventListener('click', () => {
+      copyToClipboard(document.getElementById('share-text-area').value, 'Itinerary text + Google Maps link copied!');
+    });
+    document.getElementById('copy-code-btn').addEventListener('click', () => {
+      copyToClipboard(document.getElementById('share-code-input').value, 'Browser share code copied!');
+    });
+    document.getElementById('copy-link-btn').addEventListener('click', () => {
+      const code = document.getElementById('share-code-input').value.replace(/^OBP1:/, '');
+      const base = window.location.href.split('#')[0];
+      const fullLink = `${base}#plan=${code}`;
+      copyToClipboard(fullLink, 'Shareable browser link copied!');
+    });
+    document.getElementById('import-plan-btn').addEventListener('click', () => {
+      const val = document.getElementById('import-code-input').value;
+      if (applyImportedPayload(val)) {
+        document.getElementById('import-code-input').value = '';
+        document.getElementById('share-modal').classList.add('hidden');
+        showToast(`Loaded shared ${state.selectedDay} itinerary!`);
+      } else {
+        showToast('Invalid share code or link. Paste the full OBP1:... code.');
+      }
+    });
+
+    // Cloud Sync Modal Events
+    document.getElementById('open-cloud-btn').addEventListener('click', () => {
+      document.getElementById('cloud-db-url').value = cloudConfig.url || '';
+      document.getElementById('cloud-room-id').value = cloudConfig.room || 'budapest-2026';
+      document.getElementById('cloud-user-name').value = cloudConfig.user || '';
+      document.getElementById('cloud-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    });
+    document.getElementById('close-cloud-modal-btn').addEventListener('click', () => {
+      document.getElementById('cloud-modal').classList.add('hidden');
+    });
+    document.getElementById('cloud-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'cloud-modal') document.getElementById('cloud-modal').classList.add('hidden');
+    });
+    document.getElementById('cloud-connect-btn').addEventListener('click', async () => {
+      const url = document.getElementById('cloud-db-url').value.trim();
+      const room = document.getElementById('cloud-room-id').value.trim() || 'budapest-2026';
+      const user = document.getElementById('cloud-user-name').value.trim() || 'Family';
+      if (!url.startsWith('https://')) {
+        showToast('Please enter a valid https:// Firebase Realtime Database URL.');
+        return;
+      }
+      cloudConfig = { url, room, user, lastUpdated: 0 };
+      saveCloudConfig();
+      startCloudPolling();
+      showToast('Connected to Shared Family Cloud Sync!');
+    });
+    document.getElementById('cloud-disconnect-btn').addEventListener('click', () => {
+      cloudConfig = { url: '', room: 'budapest-2026', user: 'Family', lastUpdated: 0 };
+      saveCloudConfig();
+      startCloudPolling();
+      showToast('Disconnected from Cloud Sync (now Local Only).');
+    });
+    document.getElementById('copy-cloud-invite-btn').addEventListener('click', () => {
+      const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ url: cloudConfig.url, room: cloudConfig.room }))));
+      const base = window.location.href.split('#')[0];
+      copyToClipboard(`${base}#cloud=${payload}`, 'Family Cloud Sync link copied!');
+    });
+
+    // =========================================================================
+    // 8. BOOT
+    // =========================================================================
+    loadCustomPlaces();
+    loadState();
+    loadCloudConfig();
+    if (window.location.hash && window.location.hash.includes('cloud=')) {
+      try {
+        const raw = window.location.hash.split('cloud=')[1].split('&')[0];
+        const cfg = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (cfg && cfg.url && cfg.url.startsWith('https://')) {
+          cloudConfig.url = cfg.url;
+          cloudConfig.room = cfg.room || 'budapest-2026';
+          saveCloudConfig();
+        }
+      } catch (_) {}
+    } else if (window.location.hash && window.location.hash.includes('plan=')) {
+      applyImportedPayload(window.location.hash);
+    }
+    startCloudPolling();
+    updateAiModeUI();
+    initChatWelcome();
+    document.getElementById('day-select').value = state.selectedDate;
+    try {
+      if (!localStorage.getItem('obp_seen_tutorial_v1')) {
+        openTutorial();
+      }
+    } catch (_) {}
+    document.getElementById('return-hotel-chk').checked = dayPlan().returnToHotel;
+    initNeighborhoods();
+    renderCategoryPills();
+    renderAll();
+  </script>
+</body>
+</html>

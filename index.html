@@ -81,16 +81,24 @@
       input, select { font-size: 16px !important; }
     }
 
-    /* Phones and tablets: keep the map in reach instead of burying it below the full list. */
+    /* Phones and tablets: list first. The map collapses to a thin bar so it
+       never overhangs or traps scrolling over the timeline (Dec 24). */
     #mobile-view-bar { display: none; }
+    #map-collapse-bar { display: none; }
     @media (max-width: 1023px) {
-      :root { --mobile-view-bar-height: 56px; }
+      :root {
+        --mobile-view-bar-height: 56px;
+        /* Sticky app header height: the view switch must stick BELOW it,
+           not slide underneath (that forced scroll-to-top to switch). */
+        --app-header-height: 61px;
+        --mobile-sticky-top: calc(var(--app-header-height) + var(--mobile-view-bar-height));
+      }
       #workspace { overflow: visible; }
       #mobile-view-bar {
         display: flex;
         order: 0;
         position: sticky;
-        top: 0;
+        top: var(--app-header-height);
         z-index: 700;
         height: var(--mobile-view-bar-height);
         align-items: center;
@@ -117,24 +125,69 @@
       }
       #map-panel {
         order: 1;
-        position: sticky;
-        top: var(--mobile-view-bar-height);
+        /* Split: NOT sticky — the map sits at the top and scrolls away,
+           so the timeline gets the full screen underneath it. */
+        position: relative;
         z-index: 500;
         flex: none;
         width: 100%;
-        height: 42dvh;
-        min-height: 285px;
-        max-height: 450px;
+        height: 32dvh;
+        min-height: 220px;
+        max-height: 330px;
         border-bottom: 1px solid #cbd5e1;
         box-shadow: 0 5px 16px rgba(15, 23, 42, 0.12);
       }
+      /* One-finger vertical swipes scroll the page, not the map, in Split.
+         Full pan/zoom returns in Map mode (and always on desktop). */
+      #workspace[data-mobile-view="split"] #map { touch-action: pan-y; }
+      #workspace[data-mobile-view="map"] #map { touch-action: none; }
       #planner-panel { order: 2; }
       #workspace[data-mobile-view="map"] #map-panel {
-        height: calc(100dvh - var(--mobile-view-bar-height));
+        position: sticky;
+        top: var(--mobile-sticky-top);
+        height: calc(100dvh - var(--mobile-sticky-top));
         min-height: 480px;
         max-height: none;
       }
-      #workspace[data-mobile-view="list"] #map-panel { display: none; }
+      /* List: map collapses to a thin sticky bar — timeline fully usable,
+         "Show map" always one tap away without scrolling back up. */
+      #workspace[data-mobile-view="list"] #map-panel {
+        position: sticky;
+        top: var(--mobile-sticky-top);
+        height: auto;
+        min-height: 0;
+        max-height: none;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      }
+      #workspace[data-mobile-view="list"] #map,
+      #workspace[data-mobile-view="list"] .map-overlay { display: none; }
+      #workspace[data-mobile-view="list"] #map-collapse-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 48px;
+        padding: 8px 12px;
+        background: #fff;
+        color: #334155;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      #map-hide-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        padding: 6px 12px;
+        border-radius: 9999px;
+        background: rgba(255,255,255,.95);
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 2px 8px rgba(15,23,42,.18);
+        color: #334155;
+        font-size: 12px;
+        font-weight: 700;
+      }
       .leaflet-touch .leaflet-bar a {
         width: 44px;
         height: 44px;
@@ -196,6 +249,10 @@
     .timeline-row .row-title { min-height:44px; display:flex; align-items:center; }
     #plan-list .leg-maps-link, #plan-list .meal-maps-link {
       min-height:44px; display:inline-flex; align-items:center; padding:0 8px; }
+    .leg-directions-btn { min-height:44px; min-width:44px; display:inline-flex; align-items:center; gap:4px;
+      padding:6px 14px; border-radius:9999px; background:#047857; color:#fff !important;
+      font-size:12px; font-weight:700; box-shadow:0 1px 3px rgba(15,23,42,.25); white-space:nowrap; }
+    .leg-directions-btn:hover, .leg-directions-btn:focus-visible { background:#065f46; }
     #activity-list .place-action { min-height:44px; display:inline-flex; align-items:center; }
     #category-pills button { min-height:44px; }
     #edit-plan-toggle .toggle-pill { width:48px; height:28px; border-radius:9999px; background:#cbd5e1; position:relative; flex-shrink:0; transition:background .15s ease; }
@@ -356,14 +413,14 @@
   </div>
 
   <!-- Main Workspace -->
-  <main id="workspace" data-mobile-view="split" class="flex-1 flex flex-col lg:flex-row overflow-visible lg:overflow-hidden max-w-[1600px] w-full mx-auto">
+  <main id="workspace" data-mobile-view="list" class="flex-1 flex flex-col lg:flex-row overflow-visible lg:overflow-hidden max-w-[1600px] w-full mx-auto">
 
     <!-- Always-available phone/tablet view switch -->
     <div id="mobile-view-bar" aria-label="Choose what to show">
       <span class="text-xs font-bold text-slate-500 shrink-0">View</span>
       <div class="flex flex-1 gap-1 rounded-[11px] bg-slate-200/80 p-1" role="group" aria-label="List, split, or map">
-        <button type="button" class="mobile-view-button" data-mobile-view="list" aria-pressed="false">List</button>
-        <button type="button" class="mobile-view-button" data-mobile-view="split" aria-pressed="true">Split</button>
+        <button type="button" class="mobile-view-button" data-mobile-view="list" aria-pressed="true">List</button>
+        <button type="button" class="mobile-view-button" data-mobile-view="split" aria-pressed="false">Split</button>
         <button type="button" class="mobile-view-button" data-mobile-view="map" aria-pressed="false">Map</button>
       </div>
     </div>
@@ -640,10 +697,21 @@
 
     <!-- Right Map Container -->
     <section id="map-panel" aria-label="Trip map" class="relative flex-1 h-[500px] lg:h-[calc(100vh-66px)] bg-slate-200">
+      <!-- Collapsed state (List view on phones): thin bar, timeline first -->
+      <button id="map-collapse-bar" type="button" aria-expanded="false" aria-controls="map">
+        <span aria-hidden="true">🗺️</span><span>Show map</span><span aria-hidden="true">▾</span>
+      </button>
       <div id="map" class="w-full h-full"></div>
 
+      <!-- Hide-map pill (phones/tablets, Split/Map) -->
+      <div class="map-overlay absolute top-3 left-3 z-[400] lg:hidden">
+        <button id="map-hide-btn" type="button" aria-expanded="true" aria-controls="map">
+          <span aria-hidden="true">▴</span><span>Hide map</span>
+        </button>
+      </div>
+
       <!-- Map Overlay Controls -->
-      <div class="absolute top-3 right-3 z-[400] flex flex-col gap-2">
+      <div class="map-overlay absolute top-3 right-3 z-[400] flex flex-col gap-2">
         <div class="bg-white/95 backdrop-blur rounded-lg shadow-md border border-slate-200 p-1 flex text-xs font-medium">
           <button id="layer-street-btn" type="button" class="px-2.5 py-1 rounded bg-slate-900 text-white transition">Street</button>
           <button id="layer-topo-btn" type="button" class="px-2.5 py-1 rounded text-slate-700 hover:bg-slate-100 transition">Topo</button>
@@ -656,7 +724,7 @@
       </div>
 
       <!-- Compact Legend -->
-      <div class="flex absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur rounded-lg shadow-md border border-slate-200 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-[11px] text-slate-600 items-center gap-2 sm:gap-3 flex-wrap max-w-[calc(100%-24px)]">
+      <div class="map-overlay flex absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur rounded-lg shadow-md border border-slate-200 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-[11px] text-slate-600 items-center gap-2 sm:gap-3 flex-wrap max-w-[calc(100%-24px)]">
         <span class="font-semibold text-slate-800">Map key:</span>
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-900 border border-amber-400"></span> Hotel</span>
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span> Lunch/Dinner</span>
@@ -793,7 +861,7 @@
         </div>
         <div class="flex gap-3 items-start">
           <span class="w-7 h-7 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center shrink-0">3</span>
-          <div><strong class="text-slate-900">Want to change something?</strong><br /><span class="text-xs text-slate-600">Open the menu (☰) and turn on <strong>Edit plan</strong>. Then you can add or remove places and edit meals — changes sync to everyone. On a phone, use <strong>List · Split · Map</strong> at the top for more room.</span></div>
+          <div><strong class="text-slate-900">Want to change something?</strong><br /><span class="text-xs text-slate-600">Open the menu (☰) and turn on <strong>Edit plan</strong>. Then you can add or remove places and edit meals — changes sync to everyone. On a phone the plan comes first — tap <strong>Show map</strong> (or <strong>Split · Map</strong> at the top) whenever you want the map.</span></div>
         </div>
         <p class="text-[11px] leading-relaxed text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">Everything else is optional: <strong>Trip Calendar</strong> shows the whole week, <strong>Ask AI</strong> can suggest ideas, and <strong>Share</strong> sends a day to someone else.</p>
       </div>
@@ -2216,8 +2284,9 @@
                   <span>${formatDist(legKm)} (~${rec.minutes} min)</span>
                 </div>
                 <a href="${legUrl}" target="_blank" rel="noopener noreferrer"
-                   class="leg-maps-link text-emerald-700 hover:text-emerald-800 font-semibold inline-flex items-center gap-0.5">
-                  <span>${rec.label} ↗</span>
+                   aria-label="Directions from ${escapeHtml(prev.label || (prev.item && prev.item.title) || 'previous stop')} to ${escapeHtml(node.label || (node.item && node.item.title) || 'next stop')}"
+                   class="leg-maps-link leg-directions-btn">
+                  <span>🧭 Directions</span>
                 </a>
               </div>
             `;
@@ -2847,8 +2916,27 @@
         document.getElementById(id)?.classList.add('hidden');
       });
     });
-    // Phone/tablet List · Split · Map switch. Split is the default so the map is visible immediately.
-    function setMobileView(view, { scrollToMap = false } = {}) {
+    // Phone/tablet List · Split · Map switch. List is the default: the
+    // timeline comes first and the map collapses to a thin "Show map" bar
+    // instead of overhanging the list (Dec 24). The user's explicit choice
+    // is remembered; programmatic reveals (Show on map / Pick on Map) don't
+    // overwrite it.
+    const MOBILE_VIEW_KEY = 'obp_mobile_view_v1';
+    function applyMapInteraction(view) {
+      // Outside full Map mode on phones, one-finger drags must scroll the
+      // page — Leaflet panning there traps the timeline scroll. Pinch
+      // zoom, zoom buttons and pin taps still work in Split.
+      const gate = window.innerWidth < 1024 && view !== 'map';
+      const toggle = (handler, on) => { try { handler?.[on ? 'enable' : 'disable'](); } catch (_) {} };
+      toggle(map.dragging, !gate);
+      toggle(map.scrollWheelZoom, !gate);
+      toggle(map.doubleClickZoom, !gate);
+      toggle(map.boxZoom, !gate);
+      toggle(map.keyboard, !gate);
+      toggle(map.touchZoom, true);
+      map.getContainer?.().classList?.toggle('map-scroll-passthrough', gate);
+    }
+    function setMobileView(view, { scrollToMap = false, remember = false } = {}) {
       const workspace = document.getElementById('workspace');
       if (!workspace || !['list', 'split', 'map'].includes(view)) return;
       workspace.dataset.mobileView = view;
@@ -2857,6 +2945,12 @@
           button.setAttribute('aria-pressed', String(button.dataset.mobileView === view));
         }
       });
+      document.getElementById('map-collapse-bar')?.setAttribute('aria-expanded', String(view !== 'list'));
+      document.getElementById('map-hide-btn')?.setAttribute('aria-expanded', String(view !== 'list'));
+      applyMapInteraction(view);
+      if (remember) {
+        try { localStorage.setItem(MOBILE_VIEW_KEY, view); } catch (_) {}
+      }
       if (view !== 'list') {
         // Leaflet needs a nudge after its container changes height or becomes visible again.
         requestAnimationFrame(() => setTimeout(() => map.invalidateSize(), 40));
@@ -2867,11 +2961,24 @@
     }
     window.setMobileView = setMobileView;
     document.querySelectorAll('.mobile-view-button').forEach(button => {
-      button.addEventListener('click', () => setMobileView(button.dataset.mobileView));
+      button.addEventListener('click', () => setMobileView(button.dataset.mobileView, { remember: true }));
     });
+    document.getElementById('map-collapse-bar')?.addEventListener('click', () =>
+      setMobileView('split', { remember: true, scrollToMap: true }));
+    document.getElementById('map-hide-btn')?.addEventListener('click', () =>
+      setMobileView('list', { remember: true }));
+    // Restore remembered view (default List); desktop layout ignores this.
+    (() => {
+      let saved = null;
+      try { saved = localStorage.getItem(MOBILE_VIEW_KEY); } catch (_) {}
+      setMobileView(['list', 'split', 'map'].includes(saved) ? saved : 'list');
+    })();
     window.addEventListener('resize', () => {
       clearTimeout(window.__mapResizeTimer);
-      window.__mapResizeTimer = setTimeout(() => map.invalidateSize(), 120);
+      window.__mapResizeTimer = setTimeout(() => {
+        applyMapInteraction(document.getElementById('workspace')?.dataset.mobileView || 'list');
+        map.invalidateSize();
+      }, 120);
     });
     document.getElementById('edit-plan-toggle').addEventListener('click', () => setEditMode(!state.editMode));
     document.getElementById('welcome-dismiss-btn').addEventListener('click', closeWelcome);
@@ -4035,7 +4142,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
           const prev = nodes[idx - 1];
           const km = haversineKm(prev.lat, prev.lng, node.lat, node.lng);
           const rec = getLegRecommendation(km);
-          lines.push(`   ${rec.label} ${formatDist(km)} (~${rec.minutes} min)`);
+          lines.push(`   ${rec.label} ${formatDist(km)} (~${rec.minutes} min) · 🧭 Directions: ${gmapsLegUrl(prev, node, rec.mode)}`);
         }
         if (node.kind === 'hotel') lines.push(idx === 0 ? `Start: ${anchor.label}` : `${node.hotelRole || 'Return to hotel'}: ${anchor.label}`);
         else if (node.kind === 'lunch' || node.kind === 'dinner') lines.push(`🍽 ${node.label}`);
@@ -4113,7 +4220,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
           const prev = nodes[idx - 1];
           const km = haversineKm(prev.lat, prev.lng, node.lat, node.lng);
           const rec = getLegRecommendation(km);
-          html += `<div class="pl-4 text-xs text-slate-500">${rec.label} ${formatDist(km)} (~${rec.minutes} min) · <a class="text-emerald-700 font-semibold" target="_blank" rel="noopener noreferrer" href="${gmapsLegUrl(prev, node, rec.mode)}">directions ↗</a></div>`;
+          html += `<div class="flex items-center justify-between pl-4 pr-1 py-0.5 text-xs text-slate-500"><span>${rec.label} ${formatDist(km)} (~${rec.minutes} min)</span><a class="leg-directions-btn" target="_blank" rel="noopener noreferrer" aria-label="Directions to next stop" href="${gmapsLegUrl(prev, node, rec.mode)}">🧭 Directions</a></div>`;
         }
         if (node.kind === 'hotel') {
           html += `<div class="bg-slate-100 rounded-xl px-3 py-2.5 text-sm"><span class="font-bold">H</span> ${idx === 0 ? 'Start at hotel' : escapeHtml(node.hotelRole || 'Return to hotel')} — ${escapeHtml(view.anchor.label)}</div>`;

@@ -281,6 +281,36 @@
       border-radius:12px; padding:10px 12px; font-size:13px; font-weight:800; text-align:center; }
     #route-card-preview { width:100%; height:auto; display:block; border-radius:18px;
       box-shadow:0 10px 30px rgba(15,23,42,.18); background:#fff7ed; }
+    /* ---- Place detail bottom sheet (Dec 24): replaces the Leaflet popup,
+       which was small, panned the map, and trapped finger scrolling in
+       Split mode. The sheet is fixed to the viewport bottom, its content
+       scrolls natively, and closing it fully unblocks the timeline. ---- */
+    #place-sheet { position:fixed; left:8px; right:8px; bottom:8px; z-index:1150;
+      max-height:min(62dvh, 560px); display:flex; flex-direction:column;
+      background:#fff; border:1px solid #e2e8f0; border-radius:20px;
+      box-shadow:0 18px 48px rgba(15,23,42,.28);
+      transform:translateY(calc(100% + 24px)); visibility:hidden;
+      transition:transform .24s ease, visibility 0s linear .24s; }
+    #place-sheet.open { transform:translateY(0); visibility:visible;
+      transition:transform .24s ease; }
+    #place-sheet.dragging { transition:none; }
+    #place-sheet-handle { flex:none; padding:10px 16px 4px; cursor:grab;
+      touch-action:none; -webkit-user-select:none; user-select:none; }
+    #place-sheet-handle:active { cursor:grabbing; }
+    #place-sheet-grabber { width:44px; height:5px; border-radius:9999px;
+      background:#cbd5e1; margin:0 auto; }
+    #place-sheet-close { position:absolute; top:10px; right:10px; width:44px; height:44px;
+      display:inline-flex; align-items:center; justify-content:center; border-radius:12px;
+      border:1px solid #e2e8f0; background:#fff; color:#475569; font-size:18px; z-index:2; }
+    #place-sheet-close:hover, #place-sheet-close:focus-visible { background:#f1f5f9; color:#0f172a; }
+    #place-sheet-content { overflow-y:auto; overscroll-behavior:contain;
+      touch-action:pan-y; -webkit-overflow-scrolling:touch;
+      padding:6px 18px calc(18px + env(safe-area-inset-bottom)); }
+    @media (min-width:1024px) {
+      #place-sheet { left:auto; right:16px; bottom:16px; width:400px;
+        max-height:calc(100dvh - 96px); }
+    }
+    @media (prefers-reduced-motion: reduce) { #place-sheet { transition:none; } }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
@@ -757,6 +787,15 @@
       </div>
     </section>
   </main>
+
+  <!-- Place detail bottom sheet: pin tap / row tap / Show on map open this
+       instead of a Leaflet popup, so reading about a place never pans the
+       map away or traps scrolling. Swipe the handle down or tap ✕. -->
+  <section id="place-sheet" role="dialog" aria-modal="false" aria-label="Place details" aria-hidden="true">
+    <div id="place-sheet-handle" aria-hidden="true"><div id="place-sheet-grabber"></div></div>
+    <button id="place-sheet-close" type="button" aria-label="Close place details">✕</button>
+    <div id="place-sheet-content"></div>
+  </section>
 
   <!-- Share / Import Modal -->
   <div id="day-view" class="hidden fixed inset-0 z-[1200] bg-slate-50 overflow-y-auto">
@@ -1984,7 +2023,7 @@
       });
       L.marker([state.anchor.lat, state.anchor.lng], { icon: hotelIcon, zIndexOffset: 1000 })
         .addTo(anchorLayer)
-        .bindPopup(`<div class="text-xs"><strong class="text-slate-900">Hotel</strong><br/>${escapeHtml(state.anchor.label)}</div>`);
+        .on('click', () => openAnchorSheet('hotel'));
       document.getElementById('anchor-label').textContent = state.anchor.label;
 
       if (dayPlan().lunchAnchor) {
@@ -1996,7 +2035,7 @@
         });
         L.marker([dayPlan().lunchAnchor.lat, dayPlan().lunchAnchor.lng], { icon: lIcon, zIndexOffset: 950 })
           .addTo(anchorLayer)
-          .bindPopup(`<div class="text-xs"><strong class="text-teal-800">Lunch</strong><br/>${escapeHtml(dayPlan().lunchAnchor.label)}</div>`);
+          .on('click', () => openAnchorSheet('lunch'));
       }
 
       if (dayPlan().dinnerAnchor) {
@@ -2008,7 +2047,7 @@
         });
         L.marker([dayPlan().dinnerAnchor.lat, dayPlan().dinnerAnchor.lng], { icon: dIcon, zIndexOffset: 950 })
           .addTo(anchorLayer)
-          .bindPopup(`<div class="text-xs"><strong class="text-teal-900">Dinner</strong><br/>${escapeHtml(dayPlan().dinnerAnchor.label)}</div>`);
+          .on('click', () => openAnchorSheet('dinner'));
       }
     }
 
@@ -2064,42 +2103,164 @@
       }).join('');
 
       return `
-        <div class="w-64 text-xs space-y-1.5">
+        <div class="w-full text-sm space-y-2.5 pr-8">
           <div class="flex items-center justify-between gap-2">
             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${cat.color}">#${a.num} · ${escapeHtml(cat.short)}</span>
             <span class="text-slate-500 font-medium">${formatDist(a.distKm)} · ${rec.minutes}m ${rec.label.toLowerCase()}</span>
           </div>
-          <div class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(a.title)}</div>
-          <div class="text-slate-500">${escapeHtml(a.neighborhood)} · ${escapeHtml(a.address)}</div>
+          <div class="font-extrabold text-lg text-slate-900 leading-snug">${escapeHtml(a.title)}</div>
+          <div class="text-slate-500 text-[13px]">${escapeHtml(a.neighborhood)} · ${escapeHtml(a.address)}</div>
           <div>${hoursBadge}</div>
           ${a.hoursNote ? `<div class="text-[11px] text-amber-700 bg-amber-50 px-1.5 py-1 rounded">${escapeHtml(a.hoursNote)}</div>` : ''}
-          <details class="text-[11px] bg-slate-50 rounded px-2 py-1 border border-slate-200">
-            <summary class="cursor-pointer font-medium text-slate-700">Weekly Hours</summary>
+          <details class="text-xs bg-slate-50 rounded-lg px-3 py-1 border border-slate-200">
+            <summary class="cursor-pointer font-semibold text-slate-700 min-h-[44px] flex items-center">Weekly hours</summary>
             <div class="mt-1 space-y-0.5">${weeklyRows}</div>
           </details>
-          <p class="text-slate-700 leading-relaxed">${escapeHtml(a.summary)}</p>
+          <p class="text-slate-700 leading-relaxed text-sm">${escapeHtml(a.summary)}</p>
           <div class="grid grid-cols-2 gap-1.5 pt-1">
             <a href="${gmapsPlaceUrl(a)}" target="_blank" rel="noopener noreferrer"
-               class="py-1.5 px-2 rounded-md font-semibold text-center bg-slate-100 text-slate-800 hover:bg-slate-200 transition">
+               class="min-h-[48px] flex items-center justify-center px-2 rounded-xl font-bold text-center bg-slate-100 text-slate-800 hover:bg-slate-200 transition">
               Google Maps ↗
             </a>
             <a href="${gmapsLegUrl(state.anchor, a, rec.mode)}" target="_blank" rel="noopener noreferrer"
-               class="py-1.5 px-2 rounded-md font-semibold text-center bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">
-              ${rec.label} Here ↗
+               aria-label="Directions from hotel to ${escapeHtml(a.title)}"
+               class="min-h-[48px] flex items-center justify-center px-2 rounded-xl font-bold text-center bg-emerald-600 text-white hover:bg-emerald-700 transition">
+              🧭 Directions
             </a>
           </div>
           <button type="button" onclick="window.openAskAiForPlace('${a.id}')" aria-label="Ask AI about ${escapeHtml(a.title)}"
-                  class="w-full min-h-[44px] py-2 px-2.5 rounded-md font-extrabold text-xs bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200 transition">
+                  class="w-full min-h-[48px] py-2 px-2.5 rounded-xl font-extrabold text-sm bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200 transition">
             ✨ Ask AI about this place
           </button>
           ${inPlan ? '<div class="view-only text-center text-xs font-semibold text-emerald-700 py-1">✓ On this day</div>' : ''}
           <button type="button" onclick="window.togglePlan('${a.id}')"
-                  class="edit-only w-full py-1.5 px-2.5 rounded-md font-semibold text-xs transition ${inPlan ? 'bg-rose-100 text-rose-700 hover:bg-rose-200' : 'bg-slate-900 text-white hover:bg-slate-800'}">
+                  class="edit-only w-full min-h-[48px] py-2 px-2.5 rounded-xl font-bold text-sm transition ${inPlan ? 'bg-rose-100 text-rose-700 hover:bg-rose-200' : 'bg-slate-900 text-white hover:bg-slate-800'}">
             ${inPlan ? `✓ Remove (${seg})` : '+ Add to this day'}
           </button>
         </div>
       `;
     }
+
+    // ---- Place detail bottom sheet (replaces Leaflet popups) ----
+    let placeSheetPlaceId = null;
+    let placeSheetReturnFocus = null;
+
+    function centerPinInVisibleMap(lat, lng, zoom) {
+      // Center the pin in the part of the map the sheet does NOT cover, so
+      // it stays visible above (mobile) / left of (desktop) the sheet
+      // instead of hiding underneath it.
+      try {
+        const sheet = document.getElementById('place-sheet');
+        const container = map.getContainer && map.getContainer();
+        if (!sheet || !container || !container.getBoundingClientRect ||
+            !map.project || !map.unproject) throw new Error('no geometry');
+        const mapRect = container.getBoundingClientRect();
+        const sheetRect = sheet.getBoundingClientRect();
+        if (!mapRect.width || !mapRect.height) throw new Error('map hidden');
+        const overlapY = Math.max(0, Math.min(mapRect.height, mapRect.bottom - sheetRect.top));
+        const overlapX = window.innerWidth >= 1024
+          ? Math.max(0, Math.min(mapRect.width, mapRect.right - sheetRect.left)) : 0;
+        const pt = map.project([lat, lng], zoom);
+        const center = map.unproject([pt.x + overlapX / 2, pt.y + overlapY / 2], zoom);
+        map.setView(center, zoom, { animate: true });
+      } catch (_) {
+        map.setView([lat, lng], zoom, { animate: true });
+      }
+    }
+
+    function showPlaceSheet(html, label) {
+      const sheet = document.getElementById('place-sheet');
+      const content = document.getElementById('place-sheet-content');
+      if (!sheet || !content) return;
+      if (!sheet.classList.contains('open')) placeSheetReturnFocus = document.activeElement;
+      content.innerHTML = html;
+      content.scrollTop = 0;
+      sheet.setAttribute('aria-label', label || 'Place details');
+      sheet.setAttribute('aria-hidden', 'false');
+      sheet.classList.add('open');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openPlaceSheet(a, { center = true } = {}) {
+      if (!a) return;
+      const withDist = a.distKm != null ? a
+        : { ...a, distKm: haversineKm(state.anchor.lat, state.anchor.lng, a.lat, a.lng) };
+      placeSheetPlaceId = a.id;
+      showPlaceSheet(buildPopupHtml(withDist), a.title);
+      if (center) centerPinInVisibleMap(a.lat, a.lng, Math.max(map.getZoom ? map.getZoom() : 15, 14));
+    }
+    window.openPlaceSheet = openPlaceSheet;
+
+    function openAnchorSheet(kind) {
+      const dp = dayPlan();
+      const anchor = kind === 'hotel' ? state.anchor
+        : kind === 'lunch' ? dp.lunchAnchor : dp.dinnerAnchor;
+      if (!anchor) return;
+      placeSheetPlaceId = null;
+      const title = kind === 'hotel' ? 'Hotel' : kind === 'lunch' ? 'Lunch' : 'Dinner';
+      const node = { kind, label: `${title}: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng,
+        city: inferCity(anchor), address: anchor.address };
+      const rec = getLegRecommendation(haversineKm(state.anchor.lat, state.anchor.lng, anchor.lat, anchor.lng));
+      showPlaceSheet(`
+        <div class="w-full text-sm space-y-2.5 pr-8">
+          <div class="font-extrabold text-lg text-slate-900 leading-snug">${title}</div>
+          <div class="text-slate-700">${escapeHtml(anchor.label)}</div>
+          ${anchor.address ? `<div class="text-slate-500 text-[13px]">${escapeHtml(anchor.address)}</div>` : ''}
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <a href="${gmapsPlaceUrl(node)}" target="_blank" rel="noopener noreferrer"
+               class="min-h-[48px] flex items-center justify-center px-2 rounded-xl font-bold text-center bg-slate-100 text-slate-800 hover:bg-slate-200 transition">Google Maps ↗</a>
+            ${kind === 'hotel' ? '' : `<a href="${gmapsLegUrl(state.anchor, node, rec.mode)}" target="_blank" rel="noopener noreferrer"
+               class="min-h-[48px] flex items-center justify-center px-2 rounded-xl font-bold text-center bg-emerald-600 text-white hover:bg-emerald-700 transition">🧭 Directions</a>`}
+          </div>
+          ${kind === 'hotel' ? '' : `<button type="button" onclick="window.openAskAiForMeal('${kind}')"
+                  class="w-full min-h-[48px] py-2 px-2.5 rounded-xl font-extrabold text-sm bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200 transition">✨ Ask AI about this ${kind}</button>`}
+        </div>`, `${title}: ${anchor.label}`);
+      centerPinInVisibleMap(anchor.lat, anchor.lng, Math.max(map.getZoom ? map.getZoom() : 15, 14));
+    }
+    window.openAnchorSheet = openAnchorSheet;
+
+    function closePlaceSheet() {
+      const sheet = document.getElementById('place-sheet');
+      if (!sheet || !sheet.classList.contains('open')) return;
+      sheet.classList.remove('open');
+      sheet.style.transform = '';
+      sheet.setAttribute('aria-hidden', 'true');
+      placeSheetPlaceId = null;
+      if (placeSheetReturnFocus && placeSheetReturnFocus.focus) {
+        try { placeSheetReturnFocus.focus({ preventScroll: true }); } catch (_) {}
+      }
+      placeSheetReturnFocus = null;
+    }
+    window.closePlaceSheet = closePlaceSheet;
+
+    // Close button + swipe-down on the handle. Content scrolls natively
+    // (touch-action: pan-y), so reading never fights the map or the page.
+    document.getElementById('place-sheet-close')?.addEventListener('click', closePlaceSheet);
+    (() => {
+      const sheet = document.getElementById('place-sheet');
+      const handle = document.getElementById('place-sheet-handle');
+      if (!sheet || !handle) return;
+      let startY = null, dy = 0;
+      handle.addEventListener('pointerdown', (e) => {
+        startY = e.clientY; dy = 0;
+        sheet.classList.add('dragging');
+        try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (startY === null) return;
+        dy = Math.max(0, e.clientY - startY);
+        sheet.style.transform = `translateY(${dy}px)`;
+      });
+      const endDrag = () => {
+        if (startY === null) return;
+        sheet.classList.remove('dragging');
+        sheet.style.transform = '';
+        if (dy > 70) closePlaceSheet();
+        startY = null; dy = 0;
+      };
+      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointercancel', endDrag);
+    })();
 
     // A lunch anchor that is also a planned stop (e.g. Belvárosi on Dec 26)
     // renders once, at the stop's position in the route, flagged as lunch.
@@ -2207,7 +2368,7 @@
 
         const m = L.marker([a.lat, a.lng], { icon, zIndexOffset: isPlan ? 600 : 100 })
           .addTo(activityLayer)
-          .bindPopup(() => buildPopupHtml(a));
+          .on('click', () => openPlaceSheet(a));
         markersById[a.id] = m;
       });
 
@@ -2240,7 +2401,7 @@
             });
             L.marker([n.lat, n.lng], { icon, zIndexOffset: 600 })
               .addTo(routeLayer)
-              .bindPopup(() => buildPopupHtml(pWithDist));
+              .on('click', () => openPlaceSheet(pWithDist));
           }
         });
       }
@@ -2547,9 +2708,9 @@
       }
       saveState();
       renderAll();
-      if (markersById[id] && markersById[id].isPopupOpen()) {
+      if (placeSheetPlaceId === id) {
         const a = ACTIVITIES.find(x => x.id === id);
-        if (a) markersById[id].setPopupContent(buildPopupHtml({ ...a, distKm: haversineKm(state.anchor.lat, state.anchor.lng, a.lat, a.lng) }));
+        if (a) showPlaceSheet(buildPopupHtml({ ...a, distKm: haversineKm(state.anchor.lat, state.anchor.lng, a.lat, a.lng) }), a.title);
       }
     };
 
@@ -2573,7 +2734,7 @@
       showToast(`Moved stop to ${toSeg}`);
     };
 
-    // Whole timeline row tap -> place details (map pin popup). Taps on
+    // Whole timeline row tap -> place detail sheet. Taps on
     // buttons/links/selects inside the row keep their own behavior.
     window.timelineRowTap = function(event, id) {
       if (event.target.closest('a, button, select, input, summary, details')) return;
@@ -2589,8 +2750,8 @@
       // Let a just-revealed mobile map get its real size before centering and opening the pin.
       setTimeout(() => {
         map.invalidateSize();
-        map.setView([a.lat, a.lng], 15, { animate: true });
-        if (markersById[id]) markersById[id].openPopup();
+        openPlaceSheet(a, { center: false });
+        centerPinInVisibleMap(a.lat, a.lng, 15);
       }, window.innerWidth < 1024 ? 90 : 0);
     };
 
@@ -2869,6 +3030,7 @@
       state.selectedDate = dateId;
       document.getElementById('day-select').value = dateId;
       syncAnchor();
+      if (window.closePlaceSheet) window.closePlaceSheet();
       renderAll();
       if (currentCity() !== previousCity) {
         map.setView([state.anchor.lat, state.anchor.lng], 13, { animate: true });
@@ -3023,6 +3185,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (!document.getElementById('welcome-card').classList.contains('hidden')) closeWelcome();
+      if (window.closePlaceSheet) window.closePlaceSheet();
       ['tutorial-modal', 'share-modal', 'calendar-modal', 'cloud-modal'].forEach(id => {
         document.getElementById(id)?.classList.add('hidden');
       });

@@ -262,6 +262,23 @@
     .today-badge { display:inline-block; margin-top:2px; padding:0 7px; border-radius:9999px; background:#b45309; color:#fff; font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; line-height:1.7; }
     body.view-only .edit-only { display:none !important; }
     body.edit-mode .view-only { display:none !important; }
+    /* ---- One-tap external AI prompts (Dec 24) ---- */
+    #ask-ai-day-btn, #day-view-ask-ai { min-height:44px; }
+    .ask-ai-chip { min-height:44px; padding:8px 12px; border-radius:9999px; border:1px solid #fcd34d;
+      background:#fffbeb; color:#78350f; font-size:12px; font-weight:700; line-height:1.25; text-align:left; }
+    .ask-ai-chip:hover, .ask-ai-chip:focus-visible { background:#fef3c7; }
+    .ask-ai-chip[aria-pressed="true"] { background:#92400e; border-color:#92400e; color:#fff; }
+    .ask-ai-provider { min-height:48px; display:flex; align-items:center; justify-content:center; gap:6px;
+      border-radius:12px; padding:10px 12px; font-size:13px; font-weight:800; text-align:center; }
+    .ask-place-btn { color:#92400e; font-weight:800; }
+    .ask-place-btn:hover, .ask-place-btn:focus-visible { background:#fffbeb; }
+    #ask-ai-prompt-preview { white-space:pre-wrap; overflow-wrap:anywhere; }
+    /* ---- Shape-of-the-day route card (Dec 24) ---- */
+    #route-card-btn, #day-view-route-card { min-height:44px; }
+    .route-card-action { min-height:48px; display:flex; align-items:center; justify-content:center; gap:6px;
+      border-radius:12px; padding:10px 12px; font-size:13px; font-weight:800; text-align:center; }
+    #route-card-preview { width:100%; height:auto; display:block; border-radius:18px;
+      box-shadow:0 10px 30px rgba(15,23,42,.18); background:#fff7ed; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
@@ -575,7 +592,13 @@
             <button id="copy-day-text-btn" type="button" class="py-2 px-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">Copy itinerary text</button>
             <button id="copy-day-link-btn" type="button" class="py-2 px-2 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 transition">Share this day</button>
           </div>
-          <p class="text-[11px] text-slate-500">Route in Google Maps, plain text for messages, or a read-only page anyone can open.</p>
+          <button id="route-card-btn" type="button" class="w-full py-2 px-3 rounded-xl text-xs font-extrabold bg-amber-600 border border-amber-700 text-white hover:bg-amber-700 transition">
+            🗺️ Day route card — shape of the day
+          </button>
+          <button id="ask-ai-day-btn" type="button" class="w-full py-2 px-3 rounded-xl text-xs font-extrabold bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200 transition">
+            ✨ Ask AI — open? replacement? coffee nearby?
+          </button>
+          <p class="text-[11px] text-slate-500">Morning briefing: copy the text, share the route-card image, open Google Maps, or ask AI.</p>
           <p id="mode-note" class="text-[11px] font-semibold text-slate-600" aria-live="polite">Just looking? Nothing you tap changes the plan.</p>
         </div>
 
@@ -750,8 +773,80 @@
         <a id="day-view-maps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white text-center">Route in Google Maps</a>
         <button id="day-view-copy" type="button" class="py-2.5 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-800">Copy itinerary text</button>
       </div>
+      <button id="day-view-route-card" type="button" class="w-full mt-2 py-2.5 px-3 rounded-xl text-sm font-extrabold bg-amber-600 border border-amber-700 text-white hover:bg-amber-700 transition">
+        🗺️ Day route card — shape of the day
+      </button>
+      <button id="day-view-ask-ai" type="button" class="w-full mt-2 py-2.5 px-3 rounded-xl text-sm font-extrabold bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200 transition">
+        ✨ Ask AI — open? replacement? coffee nearby?
+      </button>
       <div id="day-view-list" class="mt-4 space-y-2"></div>
       <p class="text-xs text-slate-400 mt-6">Read-only view shared from the Budapest &amp; Vienna trip planner. Times are opening hours for that day; 🎄 = holiday hours.</p>
+    </div>
+  </div>
+
+  <!-- One-tap external AI prompt sheet -->
+  <div id="ask-ai-modal" class="hidden fixed inset-0 z-[1250] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="ask-ai-title" aria-describedby="ask-ai-context">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl border border-slate-200 max-w-lg w-full max-h-[92dvh] overflow-y-auto scrollbar-thin">
+      <div class="sticky top-0 bg-white/95 backdrop-blur px-4 py-3 border-b border-slate-200 flex items-start justify-between gap-3 z-10">
+        <div class="min-w-0">
+          <h2 id="ask-ai-title" class="text-base font-extrabold text-slate-900">✨ Ask AI</h2>
+          <p id="ask-ai-context" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="close-ask-ai-btn" type="button" aria-label="Close Ask AI" class="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-4">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Tap a question</div>
+          <div id="ask-ai-chips" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div>
+          <label for="ask-ai-question" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Or ask your own</label>
+          <textarea id="ask-ai-question" rows="3" class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100" placeholder="e.g. Where can we get a great pastry near here?"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1.5">We add the date, city, hotel, today’s itinerary, and party size automatically.</p>
+        </div>
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Open with the prompt ready</div>
+          <div class="grid grid-cols-2 gap-2">
+            <a id="ask-ai-chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" class="ask-ai-provider bg-slate-900 text-white hover:bg-slate-800">ChatGPT ↗</a>
+            <a id="ask-ai-claude" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" class="ask-ai-provider bg-orange-700 text-white hover:bg-orange-800">Claude ↗</a>
+          </div>
+          <button id="ask-ai-copy-btn" type="button" class="mt-2 w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 hover:bg-slate-100 transition">Copy prompt instead</button>
+          <p class="text-[11px] leading-relaxed text-slate-500 mt-2">Opens in a new tab using your own ChatGPT or Claude account. Check the filled-in prompt before sending; if it does not appear, use Copy prompt and paste it there.</p>
+        </div>
+        <details class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+          <summary class="min-h-[44px] flex items-center cursor-pointer text-xs font-bold text-slate-700">Preview the full prompt</summary>
+          <pre id="ask-ai-prompt-preview" class="pb-2 text-[11px] leading-relaxed text-slate-600 font-sans"></pre>
+        </details>
+        <button id="ask-ai-local-btn" type="button" class="w-full min-h-[44px] text-xs font-semibold text-amber-800 underline underline-offset-2">Use the built-in trip assistant instead</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Shape-of-the-day route card -->
+  <div id="route-card-modal" class="hidden fixed inset-0 z-[1260] bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="route-card-title" aria-describedby="route-card-sub">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl border border-slate-200 max-w-lg w-full max-h-[94dvh] overflow-y-auto scrollbar-thin">
+      <div class="sticky top-0 bg-white/95 backdrop-blur px-4 py-3 border-b border-slate-200 flex items-start justify-between gap-3 z-10">
+        <div class="min-w-0">
+          <h2 id="route-card-title" class="text-base font-extrabold text-slate-900">🗺️ Day route card</h2>
+          <p id="route-card-sub" class="text-xs text-slate-500 mt-0.5">The shape of the day at a glance — share it with the morning briefing text.</p>
+        </div>
+        <button id="close-route-card-btn" type="button" aria-label="Close route card" class="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <img id="route-card-preview" alt="Schematic route card showing the day's stops in order" />
+        <p id="route-card-error" class="hidden text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="route-card-share-btn" type="button" class="route-card-action bg-slate-900 text-white hover:bg-slate-800">Share image</button>
+          <button id="route-card-download-btn" type="button" class="route-card-action bg-white border border-slate-300 text-slate-800 hover:bg-slate-100">Download PNG</button>
+        </div>
+        <button id="route-card-copy-btn" type="button" class="route-card-action w-full bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200">Copy itinerary text</button>
+        <p class="text-[11px] leading-relaxed text-slate-500">Schematic, not to street scale: stops sit in their true relative positions (north up), numbered in visiting order. Pair it with the copied text for hours and directions.</p>
+      </div>
     </div>
   </div>
 
@@ -863,7 +958,7 @@
           <span class="w-7 h-7 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center shrink-0">3</span>
           <div><strong class="text-slate-900">Want to change something?</strong><br /><span class="text-xs text-slate-600">Open the menu (☰) and turn on <strong>Edit plan</strong>. Then you can add or remove places and edit meals — changes sync to everyone. On a phone the plan comes first — tap <strong>Show map</strong> (or <strong>Split · Map</strong> at the top) whenever you want the map.</span></div>
         </div>
-        <p class="text-[11px] leading-relaxed text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">Everything else is optional: <strong>Trip Calendar</strong> shows the whole week, <strong>Ask AI</strong> can suggest ideas, and <strong>Share</strong> sends a day to someone else.</p>
+        <p class="text-[11px] leading-relaxed text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">Everything else is optional: <strong>Trip Calendar</strong> shows the whole week, <strong>✨ Ask AI</strong> opens a ready-made ChatGPT/Claude question, and <strong>Share</strong> sends a day to someone else.</p>
       </div>
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
         <span class="text-[11px] text-slate-500">Viewing is always safe — editing is opt-in.</span>
@@ -1990,6 +2085,10 @@
               ${rec.label} Here ↗
             </a>
           </div>
+          <button type="button" onclick="window.openAskAiForPlace('${a.id}')" aria-label="Ask AI about ${escapeHtml(a.title)}"
+                  class="w-full min-h-[44px] py-2 px-2.5 rounded-md font-extrabold text-xs bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200 transition">
+            ✨ Ask AI about this place
+          </button>
           ${inPlan ? '<div class="view-only text-center text-xs font-semibold text-emerald-700 py-1">✓ On this day</div>' : ''}
           <button type="button" onclick="window.togglePlan('${a.id}')"
                   class="edit-only w-full py-1.5 px-2.5 rounded-md font-semibold text-xs transition ${inPlan ? 'bg-rose-100 text-rose-700 hover:bg-rose-200' : 'bg-slate-900 text-white hover:bg-slate-800'}">
@@ -2210,6 +2309,10 @@
                   <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
                   <span>Directions</span>
                 </a>
+                <button type="button" onclick="window.openAskAiForPlace('${a.id}')" aria-label="Ask AI about ${escapeHtml(a.title)}"
+                        class="place-action ask-place-btn text-xs inline-flex items-center gap-1 px-1.5 rounded-lg">
+                  <span aria-hidden="true">✨</span><span>Ask</span>
+                </button>
               </div>
               ${inPlan ? `<span class="view-only px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800">✓ On this day · #${stopNum}</span>` : ''}
               <button type="button" onclick="window.togglePlan('${a.id}')" title="${inPlan ? 'Remove from this day' : 'Add to this day'}" aria-pressed="${inPlan}"
@@ -2313,7 +2416,10 @@
                     <div class="mt-0.5">${kindBadge(null, node)} <span class="text-[10px] text-slate-500">${isLunch ? 'Lunch' : 'Dinner'} reservation</span></div>
                   </div>
                 </div>
-                <a href="${gmapsPlaceUrl(node)}" target="_blank" rel="noopener noreferrer" class="meal-maps-link text-orange-800 hover:text-orange-900 text-[11px] font-semibold shrink-0">Maps ↗</a>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="window.openAskAiForMeal('${node.kind}')" aria-label="Ask AI about ${escapeHtml(node.label)}" class="ask-place-btn min-w-[44px] min-h-[44px] px-2 rounded-lg text-[11px]">✨ Ask</button>
+                  <a href="${gmapsPlaceUrl(node)}" target="_blank" rel="noopener noreferrer" class="meal-maps-link text-orange-800 hover:text-orange-900 text-[11px] font-semibold shrink-0">Maps ↗</a>
+                </div>
               </div>
             `;
           } else if (node.kind === 'stop' && node.item) {
@@ -2350,6 +2456,8 @@
                   </div>
                 </div>
                 <div class="row-actions flex items-center gap-0.5 shrink-0">
+                  <button type="button" onclick="window.openAskAiForPlace('${item.id}')" aria-label="Ask AI about ${escapeHtml(item.title)}" title="Ask AI about this place"
+                          class="ask-place-btn p-1 rounded text-[11px]">✨ Ask</button>
                   <a href="${gmapsPlaceUrl(item)}" target="_blank" rel="noopener noreferrer"
                      class="p-1 rounded hover:bg-emerald-50 text-emerald-700" title="View in Google Maps">
                     <i data-lucide="map" class="w-3.5 h-3.5"></i>
@@ -4021,6 +4129,228 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       document.body.removeChild(ta);
     }
 
+    // =========================================================================
+    // 7B. ONE-TAP EXTERNAL AI PROMPTS (ChatGPT / Claude deep links)
+    // The app is static, so there is no model key or backend here. These
+    // buttons build a context-rich prompt and hand it to the traveler's own
+    // ChatGPT/Claude account via the observed ?q= prefill parameter.
+    // Copy prompt is the fallback if a provider changes that behavior.
+    // =========================================================================
+    let askAiContext = null;
+    let askAiReturnFocus = null;
+    let sharedAskView = null;
+
+    function cleanAskName(label) {
+      return String(label || '')
+        .replace(/^(Lunch|Dinner|Hotel|Return to Hotel|Hotel Break):\s*/i, '')
+        .replace(/\s*\([^)]*(?:\d{1,2}(?::\d{2})?\s*(?:AM|PM)|reserve|request pending|optional)[^)]*\)\s*$/i, '')
+        .trim();
+    }
+    function askPlaceFromActivity(a) {
+      if (!a) return null;
+      return {
+        id: a.id,
+        name: cleanAskName(a.title),
+        address: a.address || '',
+        neighborhood: a.neighborhood || '',
+        category: a.category || '',
+        summary: a.summary || '',
+        item: a
+      };
+    }
+    function askPlaceFromMeal(dp, kind) {
+      const meal = kind === 'lunch' ? dp?.lunchAnchor : dp?.dinnerAnchor;
+      if (!meal) return null;
+      return {
+        id: null,
+        name: cleanAskName(meal.label),
+        address: meal.address || '',
+        neighborhood: '',
+        category: kind === 'lunch' ? 'Lunch' : 'Dinner',
+        summary: meal.label,
+        item: null
+      };
+    }
+    function defaultAskReplacement(ctx) {
+      return askPlaceFromMeal(ctx.dp, 'dinner') ||
+        askPlaceFromMeal(ctx.dp, 'lunch') ||
+        (() => {
+          const first = dayNodesFor(ctx.dp, ctx.anchor).find(n => n.kind === 'stop' && n.item);
+          return first ? askPlaceFromActivity(first.item) : null;
+        })();
+    }
+    function askAiChips(ctx) {
+      const td = getTripDateObj(ctx.dateId);
+      const place = ctx.place;
+      const originName = place ? place.name : cleanAskName(ctx.anchor.label);
+      const replacement = place || defaultAskReplacement(ctx);
+      const replacementName = replacement ? replacement.name : `our ${td.city} plan`;
+      return [
+        {
+          label: place ? `🕘 Is ${place.name} open?` : '🕘 Are today’s places open?',
+          question: place
+            ? `Is ${place.name}${place.address ? ` (${place.address}, ${td.city})` : ` in ${td.city}`} open on ${td.full}, 2026? Please verify its current opening and holiday hours, including last entry or kitchen closing if relevant.`
+            : `Are the restaurants and stops in our ${td.full}, 2026 ${td.city} itinerary open that day? Please verify current opening and holiday hours for each and flag anything closed, shortened, or needing a reservation.`
+        },
+        {
+          label: `🔁 Replacement for ${replacementName}`,
+          question: `What is a good replacement for ${replacementName} in ${td.city} on ${td.full}, 2026, ideally nearby and fitting the rest of our itinerary? Please verify it is open that day and suitable for a party of 6–8.`
+        },
+        {
+          label: `☕ Coffee near ${originName}`,
+          question: `What highly rated coffee can we walk to from ${originName} in ${td.city}? Please give the best 3 options with approximate walking times, verify they are open on ${td.full}, 2026, and note which best fits our itinerary.`
+        },
+        {
+          label: `📍 Near ${originName}`,
+          question: `What else near ${originName} in ${td.city} is worth doing on ${td.full}, 2026 without derailing our itinerary? Please prioritize places within a short walk, verify opening hours, and explain where each would fit.`
+        },
+        {
+          label: '🌧️ Rainy-day alternative',
+          question: `What is a good rainy-day alternative for our ${td.full}, 2026 plan in ${td.city}? Please keep it close to our hotel/itinerary, verify opening hours, and say which planned stop it should replace.`
+        },
+        {
+          label: '🧭 Timing check',
+          question: `Please sanity-check the timing and order of our ${td.full}, 2026 ${td.city} itinerary. Flag anything likely closed, too rushed, poorly sequenced, or needing advance tickets/reservations, and suggest the smallest useful changes.`
+        }
+      ];
+    }
+    function buildAskAiPrompt(question, ctx = askAiContext) {
+      if (!ctx) return question || '';
+      const td = getTripDateObj(ctx.dateId);
+      const nodes = dayNodesFor(ctx.dp, ctx.anchor);
+      const segNames = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' };
+      const itinerary = nodes
+        .filter(n => n.kind === 'stop' || n.kind === 'lunch' || n.kind === 'dinner')
+        .map(n => {
+          if (n.kind === 'lunch' || n.kind === 'dinner') {
+            return `- ${segNames[n.kind === 'lunch' ? 'afternoon' : 'evening']}: ${n.label}${n.address ? ` (${n.address})` : ''}`;
+          }
+          const st = getDayStatus(n.item, td.dow, ctx.dateId);
+          return `- ${segNames[n.segment]}: ${n.item.title}${n.item.address ? ` (${n.item.address})` : ''} — app hours: ${st.text}${st.isHoliday ? ' (holiday hours)' : ''}`;
+        });
+      const lines = [
+        question.trim(),
+        '',
+        'Trip context:',
+        `- Date: ${td.full}, 2026 (${td.note})`,
+        `- City: ${td.city}`,
+        `- Hotel: ${ctx.anchor.label}${ctx.anchor.address && !ctx.anchor.label.includes(ctx.anchor.address) ? ` (${ctx.anchor.address})` : ''}`,
+        '- Party: 6–8 people',
+        '- Preferences: walkable where practical, local/offbeat over polished, food matters; keep the day relaxed rather than adding a packed detour.'
+      ];
+      if (ctx.place) {
+        lines.push(`- Place I am asking about: ${ctx.place.name}${ctx.place.address ? `, ${ctx.place.address}` : ''}${ctx.place.neighborhood ? ` (${ctx.place.neighborhood})` : ''}`);
+      }
+      lines.push('', 'Today’s itinerary:', ...(itinerary.length ? itinerary : ['- No stops planned yet.']));
+      lines.push(
+        '',
+        'Please use current web sources if available and verify opening/holiday hours and reservation needs rather than assuming the app hours above are correct. Answer concisely, give walking times where relevant, flag uncertainty, and include source links if you can.'
+      );
+      return lines.join('\n');
+    }
+    function updateAskAiLinks() {
+      if (!askAiContext) return;
+      const question = document.getElementById('ask-ai-question').value.trim() ||
+        'What should we do nearby today?';
+      const prompt = buildAskAiPrompt(question);
+      const encoded = encodeURIComponent(prompt);
+      document.getElementById('ask-ai-chatgpt').href = `https://chatgpt.com/?q=${encoded}`;
+      document.getElementById('ask-ai-claude').href = `https://claude.ai/new?q=${encoded}`;
+      document.getElementById('ask-ai-prompt-preview').textContent = prompt;
+      return prompt;
+    }
+    function selectAskAiChip(chip, button) {
+      document.querySelectorAll('#ask-ai-chips .ask-ai-chip').forEach(el =>
+        el.setAttribute('aria-pressed', String(el === button)));
+      document.getElementById('ask-ai-question').value = chip.question;
+      updateAskAiLinks();
+    }
+    function openAskAi(options = {}) {
+      const dateId = options.dateId || state.selectedDate;
+      askAiContext = {
+        dateId,
+        dp: options.dp || dayPlan(dateId),
+        anchor: options.anchor || (dateId === state.selectedDate ? state.anchor : state.anchors[cityForDate(dateId)]),
+        place: options.place || null
+      };
+      const td = getTripDateObj(dateId);
+      document.getElementById('ask-ai-context').textContent = askAiContext.place
+        ? `${askAiContext.place.name} · ${td.full} · ${td.city}`
+        : `${td.full} · ${td.city} · Hotel: ${cleanAskName(askAiContext.anchor.label)}`;
+      const chipsEl = document.getElementById('ask-ai-chips');
+      chipsEl.innerHTML = '';
+      const chips = askAiChips(askAiContext);
+      chips.forEach((chip, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ask-ai-chip';
+        btn.textContent = chip.label;
+        btn.setAttribute('aria-pressed', String(idx === 0));
+        btn.addEventListener('click', () => selectAskAiChip(chip, btn));
+        chipsEl.appendChild(btn);
+      });
+      document.getElementById('ask-ai-question').value = chips[0].question;
+      updateAskAiLinks();
+      askAiReturnFocus = document.activeElement;
+      document.getElementById('ask-ai-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      const firstChip = chipsEl.querySelector('.ask-ai-chip');
+      if (firstChip) firstChip.focus();
+    }
+    function closeAskAi() {
+      document.getElementById('ask-ai-modal').classList.add('hidden');
+      if (askAiReturnFocus && askAiReturnFocus.focus) askAiReturnFocus.focus();
+    }
+    window.openAskAi = openAskAi;
+    window.closeAskAi = closeAskAi;
+    window.buildAskAiPrompt = buildAskAiPrompt;
+    window.openAskAiForPlace = function(id) {
+      const a = ACTIVITIES.find(x => x.id === id);
+      if (a) openAskAi({ place: askPlaceFromActivity(a) });
+    };
+    window.openAskAiForMeal = function(kind) {
+      openAskAi({ place: askPlaceFromMeal(dayPlan(), kind) });
+    };
+    window.registerSharedAskView = function(view) { sharedAskView = view; };
+    window.openAskAiForSharedPlace = function(id) {
+      const a = ACTIVITIES.find(x => x.id === id);
+      if (!a || !sharedAskView) return;
+      openAskAi({ dateId: sharedAskView.dateId, dp: sharedAskView.dp, anchor: sharedAskView.anchor, place: askPlaceFromActivity(a) });
+    };
+    window.openAskAiForSharedMeal = function(kind) {
+      if (!sharedAskView) return;
+      openAskAi({ dateId: sharedAskView.dateId, dp: sharedAskView.dp, anchor: sharedAskView.anchor, place: askPlaceFromMeal(sharedAskView.dp, kind) });
+    };
+    document.getElementById('ask-ai-day-btn').addEventListener('click', () => openAskAi());
+    document.getElementById('close-ask-ai-btn').addEventListener('click', closeAskAi);
+    document.getElementById('ask-ai-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'ask-ai-modal') closeAskAi();
+    });
+    document.getElementById('ask-ai-question').addEventListener('input', () => {
+      document.querySelectorAll('#ask-ai-chips .ask-ai-chip').forEach(el =>
+        el.setAttribute('aria-pressed', 'false'));
+      updateAskAiLinks();
+    });
+    document.getElementById('ask-ai-copy-btn').addEventListener('click', () => {
+      copyToClipboard(updateAskAiLinks(), 'AI prompt copied — paste it into ChatGPT or Claude.');
+    });
+    document.getElementById('ask-ai-local-btn').addEventListener('click', () => {
+      closeAskAi();
+      if (state.editMode) switchTab('chat');
+      else showToast('The built-in assistant is in the menu under Edit plan → Ask AI.');
+    });
+    document.getElementById('ask-ai-modal').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeAskAi(); return; }
+      if (e.key !== 'Tab') return;
+      const focusable = [...document.querySelectorAll(
+        '#ask-ai-modal button, #ask-ai-modal a[href], #ask-ai-modal textarea, #ask-ai-modal summary'
+      )].filter(el => el.offsetParent !== null || el === document.activeElement);
+      if (!focusable.length) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+
     function encodeSharePayload() {
       const dp = dayPlan();
       const customUsed = allPlanIds()
@@ -4248,6 +4578,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
     }
 
     function renderDayView(view) {
+      window.registerSharedAskView(view);
       const td = getTripDateObj(view.dateId);
       const nodes = dayNodesFor(view.dp, view.anchor);
       document.getElementById('day-view-title').textContent = `${tripDayLabel(view.dateId)} — ${td.full} · ${td.city}`;
@@ -4267,7 +4598,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
         if (node.kind === 'hotel') {
           html += `<div class="bg-slate-100 rounded-xl px-3 py-2.5 text-sm"><span class="font-bold">H</span> ${idx === 0 ? 'Start at hotel' : escapeHtml(node.hotelRole || 'Return to hotel')} — ${escapeHtml(view.anchor.label)}</div>`;
         } else if (node.kind === 'lunch' || node.kind === 'dinner') {
-          html += `<div class="kind-food rounded-xl px-3 py-2.5 text-sm">${kindBadge(null, node)} <span class="font-semibold text-slate-900">${escapeHtml(node.label)}</span> · <a class="text-orange-800 font-semibold" target="_blank" rel="noopener noreferrer" href="${gmapsPlaceUrl(node)}">Maps ↗</a></div>`;
+          html += `<div class="kind-food rounded-xl px-3 py-2.5 text-sm flex items-center justify-between gap-2"><div>${kindBadge(null, node)} <span class="font-semibold text-slate-900">${escapeHtml(node.label)}</span> · <a class="text-orange-800 font-semibold" target="_blank" rel="noopener noreferrer" href="${gmapsPlaceUrl(node)}">Maps ↗</a></div><button type="button" onclick="window.openAskAiForSharedMeal('${node.kind}')" aria-label="Ask AI about ${escapeHtml(node.label)}" class="ask-place-btn min-w-[44px] min-h-[44px] px-2 rounded-lg text-xs shrink-0">✨ Ask</button></div>`;
         } else if (node.item) {
           const st = getDayStatus(node.item, td.dow, view.dateId);
           const kind = stopKind(node.item, node);
@@ -4276,14 +4607,381 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
             <div class="min-w-0"><a class="font-bold text-slate-900" target="_blank" rel="noopener noreferrer" href="${gmapsPlaceUrl(node.item)}">${escapeHtml(node.item.title)} ↗</a>
             <div class="text-xs text-slate-600">${kindBadge(node.item, node)} ${escapeHtml(node.item.neighborhood)} · ${escapeHtml(node.item.address)}</div>
             <div class="text-xs font-semibold ${st.isClosed ? 'text-rose-600' : 'text-emerald-700'}">${escapeHtml(st.text)}${st.isHoliday ? ' 🎄 holiday hours' : ''}</div>
-            <p class="text-xs text-slate-600 mt-1">${escapeHtml(node.item.summary)}</p></div></div></div>`;
+            <p class="text-xs text-slate-600 mt-1">${escapeHtml(node.item.summary)}</p>
+            <button type="button" onclick="window.openAskAiForSharedPlace('${node.item.id}')" aria-label="Ask AI about ${escapeHtml(node.item.title)}" class="ask-place-btn min-h-[44px] px-2 rounded-lg text-xs mt-1">✨ Ask AI about this place</button></div></div></div>`;
         }
       });
       document.getElementById('day-view-list').innerHTML = html;
       document.getElementById('day-view-copy').onclick = () =>
         copyToClipboard(buildDayText(view.dateId, view.dp, view.anchor), 'Itinerary text copied!');
+      document.getElementById('day-view-ask-ai').onclick = () =>
+        window.openAskAi({ dateId: view.dateId, dp: view.dp, anchor: view.anchor });
+      document.getElementById('day-view-route-card').onclick = () =>
+        openRouteCard({ dateId: view.dateId, dp: view.dp, anchor: view.anchor });
       document.getElementById('day-view').classList.remove('hidden');
     }
+
+    // =========================================================================
+    // Shape-of-the-day route card: a shareable schematic image (canvas PNG)
+    // for the morning briefing. Not a street map — stops are plotted in
+    // true relative lat/lng positions (north up), numbered in order, with
+    // an arrowed path, color-coded kinds, and a stop list underneath.
+    // Geometry/label logic is pure and unit-tested; drawing is canvas-only.
+    // =========================================================================
+    const ROUTE_CARD_COLORS = {
+      food: '#ea580c', drinks: '#db2777', outdoors: '#0284c7',
+      sight: '#b45309', hotel: '#0f172a'
+    };
+    const ROUTE_CARD_W = 1080, ROUTE_CARD_H = 1350;
+
+    function routeCardShortName(node) {
+      let name = node.kind === 'stop' && node.item ? node.item.title : String(node.label || '');
+      name = name.replace(/^(Hotel Break|Return to Hotel|Hotel|Lunch|Dinner):\s*/i, '');
+      name = name.replace(/\s*\([^)]*\)\s*$/, '').trim();
+      if (node.kind === 'lunch') name = 'Lunch · ' + name;
+      if (node.kind === 'dinner') name = 'Dinner · ' + name;
+      if (node.kind === 'hotel') name = node.hotelRole ? 'Hotel break' : 'Hotel';
+      return name;
+    }
+
+    function routeCardModel(dateId, dp, anchor) {
+      const td = getTripDateObj(dateId);
+      const nodes = dayNodesFor(dp, anchor);
+      const points = nodes.map((node, i) => {
+        const kind = node.kind === 'hotel' ? { key: 'hotel', emoji: '🏨', label: 'Hotel' }
+          : stopKind(node.item || null, node);
+        return {
+          index: i, node, kindKey: kind.key, emoji: kind.emoji,
+          color: ROUTE_CARD_COLORS[kind.key] || ROUTE_CARD_COLORS.sight,
+          badge: node.kind === 'hotel' ? 'H'
+            : node.kind === 'lunch' ? 'L'
+            : node.kind === 'dinner' ? 'D'
+            : String(node.stopNum),
+          name: routeCardShortName(node),
+          segment: node.segment || (node.kind === 'lunch' ? 'afternoon' : node.kind === 'dinner' ? 'evening' : null),
+          lat: node.lat, lng: node.lng,
+          key: node.kind !== 'stop' || i === 1 || i === nodes.length - 1
+        };
+      });
+      return {
+        dateId, td, anchor, points,
+        title: `${tripDayLabel(dateId)} — ${td.full} · ${td.city}`,
+        note: td.note, hotelLabel: anchor.label
+      };
+    }
+
+    // Project lat/lng into a box: x scaled by cos(lat) so east-west isn't
+    // stretched, y flipped (north up), uniform scale, centered, padded.
+    // Near-duplicate points (hotel breaks, adjacent stops) get a small
+    // deterministic spiral offset so every dot stays visible/tappable.
+    function routeCardLayout(points, box) {
+      const pad = box.pad == null ? 56 : box.pad;
+      const inner = { x: box.x + pad, y: box.y + pad, w: box.w - pad * 2, h: box.h - pad * 2 };
+      if (!points.length) return { points: [], inner, scale: 1 };
+      const meanLat = points.reduce((a, p) => a + p.lat, 0) / points.length;
+      const kx = Math.cos(meanLat * Math.PI / 180);
+      const raw = points.map(p => ({ x: p.lng * kx, y: -p.lat }));
+      const xs = raw.map(r => r.x), ys = raw.map(r => r.y);
+      const spanX = Math.max(...xs) - Math.min(...xs);
+      const spanY = Math.max(...ys) - Math.min(...ys);
+      // A single point / perfectly straight line still needs a scale.
+      const scale = Math.min(
+        spanX > 1e-9 ? inner.w / spanX : Infinity,
+        spanY > 1e-9 ? inner.h / spanY : Infinity);
+      const s = isFinite(scale) ? scale : 1;
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const placed = [];
+      const out = points.map((p, i) => {
+        let x = inner.x + inner.w / 2 + (raw[i].x - cx) * s;
+        let y = inner.y + inner.h / 2 + (raw[i].y - cy) * s;
+        // Spiral apart from anything already within a dot diameter.
+        for (let attempt = 0; attempt < 24; attempt++) {
+          const clash = placed.some(q => Math.hypot(q.x - x, q.y - y) < 44);
+          if (!clash) break;
+          const a = attempt * 2.39996; // golden angle
+          const r = 16 + attempt * 7;
+          x += Math.cos(a) * r; y += Math.sin(a) * r;
+          x = Math.max(box.x + 30, Math.min(box.x + box.w - 30, x));
+          y = Math.max(box.y + 30, Math.min(box.y + box.h - 30, y));
+        }
+        const pt = { ...p, x, y };
+        placed.push(pt);
+        return pt;
+      });
+      return { points: out, inner, scale: s, spanX, spanY };
+    }
+
+    // Greedy label placement: key stops (hotel/meals/first/last) first,
+    // then the rest; each label tries right/left/above/below and takes the
+    // first spot that doesn't overlap a placed label or cover a dot.
+    // Labels that fit nowhere are dropped (the numbered list below the
+    // schematic still names every stop).
+    function routeCardLabels(points, box, measure) {
+      const overlaps = (a, b, m = 4) =>
+        a.x - m < b.x + b.w && a.x + a.w + m > b.x && a.y - m < b.y + b.h && a.y + a.h + m > b.y;
+      const placed = [];
+      const order = [...points].sort((a, b) => (b.key ? 1 : 0) - (a.key ? 1 : 0) || a.index - b.index);
+      const result = new Map();
+      order.forEach(p => {
+        const w = Math.min(measure(p.name), 300), h = 34;
+        const cands = [
+          { x: p.x + 30, y: p.y - h / 2, align: 'left' },
+          { x: p.x - 30 - w, y: p.y - h / 2, align: 'right' },
+          { x: p.x - w / 2, y: p.y - 30 - h, align: 'center' },
+          { x: p.x - w / 2, y: p.y + 30, align: 'center' }
+        ];
+        for (const c of cands) {
+          const rect = { x: c.x, y: c.y, w, h };
+          if (rect.x < box.x + 8 || rect.y < box.y + 8 ||
+              rect.x + w > box.x + box.w - 8 || rect.y + h > box.y + box.h - 8) continue;
+          if (placed.some(q => overlaps(rect, q))) continue;
+          if (points.some(q => q !== p && Math.hypot(q.x - Math.max(rect.x, Math.min(q.x, rect.x + w)),
+              q.y - Math.max(rect.y, Math.min(q.y, rect.y + h))) < 26)) continue;
+          placed.push(rect);
+          result.set(p.index, { ...rect, align: c.align });
+          break;
+        }
+      });
+      return result;
+    }
+
+    function routeCardRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function routeCardTruncate(ctx, text, maxW) {
+      if (ctx.measureText(text).width <= maxW) return text;
+      let t = text;
+      while (t.length > 4 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+      return t + '…';
+    }
+
+    function drawRouteCard(canvas, model) {
+      const ctx = canvas.getContext('2d');
+      canvas.width = ROUTE_CARD_W; canvas.height = ROUTE_CARD_H;
+      const W = ROUTE_CARD_W, H = ROUTE_CARD_H;
+      const font = (weight, size) => `${weight} ${size}px Inter, system-ui, -apple-system, sans-serif`;
+
+      // Warm briefing-card background.
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#fff7ed'); grad.addColorStop(1, '#ffedd5');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+      // Header.
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.font = font(800, 54);
+      ctx.fillText(routeCardTruncate(ctx, model.title, W - 112), 56, 92);
+      ctx.font = font(600, 31); ctx.fillStyle = '#92400e';
+      ctx.fillText(routeCardTruncate(ctx, model.note, W - 112), 56, 140);
+      ctx.font = font(500, 27); ctx.fillStyle = '#475569';
+      ctx.fillText(routeCardTruncate(ctx, '🏨 ' + model.hotelLabel, W - 112), 56, 182);
+
+      // Schematic panel.
+      const panel = { x: 48, y: 216, w: W - 96, h: 640 };
+      ctx.save();
+      ctx.shadowColor = 'rgba(15,23,42,.16)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
+      routeCardRoundRect(ctx, panel.x, panel.y, panel.w, panel.h, 36);
+      ctx.fillStyle = '#fffdf8'; ctx.fill();
+      ctx.restore();
+      routeCardRoundRect(ctx, panel.x, panel.y, panel.w, panel.h, 36);
+      ctx.strokeStyle = '#fed7aa'; ctx.lineWidth = 2; ctx.stroke();
+      // Dotted grid.
+      ctx.fillStyle = 'rgba(180,83,9,.14)';
+      for (let gx = panel.x + 44; gx < panel.x + panel.w - 20; gx += 56)
+        for (let gy = panel.y + 44; gy < panel.y + panel.h - 20; gy += 56) {
+          ctx.beginPath(); ctx.arc(gx, gy, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      // Compass.
+      ctx.fillStyle = '#92400e'; ctx.font = font(800, 28); ctx.textAlign = 'center';
+      ctx.fillText('N ↑', panel.x + panel.w - 56, panel.y + 52);
+      ctx.textAlign = 'left';
+
+      const layout = routeCardLayout(model.points, panel);
+      const pts = layout.points;
+
+      // Path: white casing, then amber line; dashed = walk, solid = transit/car.
+      const segMode = i => getLegRecommendation(
+        haversineKm(pts[i - 1].lat, pts[i - 1].lng, pts[i].lat, pts[i].lng)).mode;
+      for (const pass of ['casing', 'line']) {
+        for (let i = 1; i < pts.length; i++) {
+          ctx.beginPath();
+          ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+          ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.strokeStyle = pass === 'casing' ? '#ffffff' : '#b45309';
+          ctx.lineWidth = pass === 'casing' ? 13 : 6;
+          ctx.lineCap = 'round';
+          ctx.setLineDash(pass === 'line' && segMode(i) === 'walking' ? [2, 14] : []);
+          ctx.stroke();
+        }
+      }
+      ctx.setLineDash([]);
+      // Direction arrows at segment midpoints.
+      pts.forEach((p, i) => {
+        if (!i) return;
+        const a = pts[i - 1];
+        const mx = (a.x + p.x) / 2, my = (a.y + p.y) / 2;
+        const ang = Math.atan2(p.y - a.y, p.x - a.x);
+        if (Math.hypot(p.x - a.x, p.y - a.y) < 70) return;
+        ctx.save();
+        ctx.translate(mx, my); ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(13, 0); ctx.lineTo(-9, -10); ctx.lineTo(-9, 10); ctx.closePath();
+        ctx.fillStyle = '#92400e'; ctx.fill();
+        ctx.restore();
+      });
+
+      // Labels (key stops guaranteed first pick of space).
+      ctx.font = font(700, 27);
+      const labels = routeCardLabels(pts, panel, t => ctx.measureText(t).width + 22);
+      labels.forEach((rect, idx) => {
+        const p = pts.find(q => q.index === idx);
+        routeCardRoundRect(ctx, rect.x, rect.y, rect.w, rect.h, 10);
+        ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(180,83,9,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#1e293b'; ctx.font = font(700, 25);
+        ctx.textAlign = rect.align === 'right' ? 'right' : rect.align === 'center' ? 'center' : 'left';
+        const tx = rect.align === 'right' ? rect.x + rect.w - 11
+          : rect.align === 'center' ? rect.x + rect.w / 2 : rect.x + 11;
+        ctx.fillText(routeCardTruncate(ctx, p.name, rect.w - 20), tx, rect.y + 24);
+        ctx.textAlign = 'left';
+      });
+
+      // Dots on top.
+      pts.forEach(p => {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 25, 0, Math.PI * 2);
+        ctx.fillStyle = p.color; ctx.fill();
+        ctx.lineWidth = p.kindKey === 'hotel' ? 5 : 4;
+        ctx.strokeStyle = p.kindKey === 'hotel' ? '#fbbf24' : '#ffffff'; ctx.stroke();
+        ctx.fillStyle = p.kindKey === 'hotel' ? '#fbbf24' : '#ffffff';
+        ctx.font = font(800, p.badge.length > 1 ? 24 : 27);
+        ctx.textAlign = 'center';
+        ctx.fillText(p.badge, p.x, p.y + 9);
+        ctx.textAlign = 'left';
+      });
+
+      // Stop list, two columns.
+      const listTop = panel.y + panel.h + 44;
+      ctx.fillStyle = '#0f172a'; ctx.font = font(800, 30);
+      ctx.fillText('In order', 56, listTop);
+      const items = pts;
+      const rows = Math.ceil(items.length / 2);
+      const rowH = Math.min(44, Math.max(30, (H - listTop - 118) / Math.max(rows, 1)));
+      const fontSize = rowH >= 42 ? 27 : rowH >= 36 ? 24 : 21;
+      items.forEach((p, i) => {
+        const col = i < rows ? 0 : 1;
+        const row = i < rows ? i : i - rows;
+        const x = 56 + col * (W / 2 - 28);
+        const y = listTop + 42 + row * rowH;
+        ctx.beginPath(); ctx.arc(x + 15, y - 9, 15, 0, Math.PI * 2);
+        ctx.fillStyle = p.color; ctx.fill();
+        ctx.fillStyle = p.kindKey === 'hotel' ? '#fbbf24' : '#ffffff';
+        ctx.font = font(800, 17); ctx.textAlign = 'center';
+        ctx.fillText(p.badge, x + 15, y - 3);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#1e293b'; ctx.font = font(600, fontSize);
+        ctx.fillText(routeCardTruncate(ctx, `${p.emoji} ${p.name}`, W / 2 - 120), x + 42, y);
+      });
+
+      // Legend footer.
+      const legend = [
+        ['food', '🍽 Food'], ['drinks', '🍸 Bars'], ['outdoors', '💧 Outdoors'],
+        ['sight', '🏛 Sights'], ['hotel', '🏨 Hotel']
+      ];
+      ctx.font = font(600, 24);
+      let lx = 56; const ly = H - 44;
+      legend.forEach(([key, label]) => {
+        ctx.beginPath(); ctx.arc(lx + 11, ly - 8, 11, 0, Math.PI * 2);
+        ctx.fillStyle = ROUTE_CARD_COLORS[key]; ctx.fill();
+        ctx.fillStyle = '#334155';
+        ctx.fillText(label, lx + 30, ly);
+        lx += 42 + ctx.measureText(label).width + 26;
+      });
+      return layout;
+    }
+
+    let routeCardContext = null; // { dateId, dp, anchor, model, canvas }
+    function routeCardFilename(model) {
+      return `${model.td.city.toLowerCase()}-${model.dateId}-route-card.png`;
+    }
+    function openRouteCard(ctxArg) {
+      const dateId = ctxArg && ctxArg.dateId ? ctxArg.dateId : state.selectedDate;
+      const dp = ctxArg && ctxArg.dp ? ctxArg.dp : dayPlan();
+      const anchor = ctxArg && ctxArg.anchor ? ctxArg.anchor : state.anchor;
+      const model = routeCardModel(dateId, dp, anchor);
+      const canvas = document.createElement('canvas');
+      const errEl = document.getElementById('route-card-error');
+      const img = document.getElementById('route-card-preview');
+      errEl.classList.add('hidden'); img.classList.remove('hidden');
+      try {
+        drawRouteCard(canvas, model);
+        img.src = canvas.toDataURL('image/png');
+        img.alt = `Route card for ${model.title}: ` +
+          model.points.map(p => `${p.badge}. ${p.name}`).join(', ');
+      } catch (e) {
+        img.classList.add('hidden');
+        errEl.textContent = 'Could not draw the route card on this device — the copied itinerary text still works.';
+        errEl.classList.remove('hidden');
+      }
+      routeCardContext = { dateId, dp, anchor, model, canvas };
+      document.getElementById('route-card-sub').textContent =
+        `${model.title} · ${model.points.length} points in order — share it with the morning briefing text.`;
+      document.getElementById('route-card-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      const closeBtn = document.getElementById('close-route-card-btn');
+      if (closeBtn) closeBtn.focus();
+    }
+    function closeRouteCard() {
+      document.getElementById('route-card-modal').classList.add('hidden');
+    }
+    function routeCardBlob() {
+      return new Promise(resolve => {
+        const c = routeCardContext && routeCardContext.canvas;
+        if (!c || !c.toBlob) return resolve(null);
+        c.toBlob(b => resolve(b), 'image/png');
+      });
+    }
+    async function downloadRouteCard() {
+      const blob = await routeCardBlob();
+      if (!blob) { showToast('Route card image is not available on this device.'); return false; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = routeCardFilename(routeCardContext.model);
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast('Route card PNG downloaded.');
+      return true;
+    }
+    async function shareRouteCard() {
+      const blob = await routeCardBlob();
+      if (!blob) { showToast('Route card image is not available on this device.'); return 'unavailable'; }
+      const file = new File([blob], routeCardFilename(routeCardContext.model), { type: 'image/png' });
+      const text = buildDayText(routeCardContext.dateId, routeCardContext.dp, routeCardContext.anchor);
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: routeCardContext.model.title, text });
+          return 'shared';
+        } catch (e) {
+          if (e && e.name === 'AbortError') return 'cancelled';
+          // Fall through to download on any other share failure.
+        }
+      }
+      await downloadRouteCard();
+      return 'downloaded';
+    }
+    window.openRouteCard = openRouteCard;
+    window.__routeCard = {
+      colors: ROUTE_CARD_COLORS, model: routeCardModel, layout: routeCardLayout,
+      labels: routeCardLabels, draw: drawRouteCard, share: shareRouteCard,
+      download: downloadRouteCard, filename: routeCardFilename,
+      get context() { return routeCardContext; }
+    };
 
     function openShareModal() {
       const text = buildShareableText();
@@ -4296,6 +4994,21 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
     }
 
     document.getElementById('share-plan-btn').addEventListener('click', openShareModal);
+    document.getElementById('route-card-btn').addEventListener('click', () => openRouteCard());
+    document.getElementById('close-route-card-btn').addEventListener('click', closeRouteCard);
+    document.getElementById('route-card-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'route-card-modal') closeRouteCard();
+    });
+    document.getElementById('route-card-modal').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeRouteCard();
+    });
+    document.getElementById('route-card-share-btn').addEventListener('click', () => { shareRouteCard(); });
+    document.getElementById('route-card-download-btn').addEventListener('click', () => { downloadRouteCard(); });
+    document.getElementById('route-card-copy-btn').addEventListener('click', () => {
+      if (!routeCardContext) return;
+      copyToClipboard(buildDayText(routeCardContext.dateId, routeCardContext.dp, routeCardContext.anchor),
+        'Itinerary text copied — paste it with the route card.');
+    });
     document.getElementById('copy-day-text-btn').addEventListener('click', () => {
       copyToClipboard(buildDayText(state.selectedDate, dayPlan(), state.anchor), 'Itinerary text copied — paste it anywhere.');
     });

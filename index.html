@@ -4128,37 +4128,79 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
     }
 
     function buildDayText(dateId, dp, anchor) {
+      // Plain-text itinerary designed to paste cleanly into WhatsApp /
+      // iMessage: stops flush left, every detail line indented by the
+      // same 3 spaces, one blank line between blocks, URLs on their
+      // own lines, no markdown, no trailing whitespace.
       const td = getTripDateObj(dateId);
       const dow = td.dow;
       const nodes = dayNodesFor(dp, anchor);
-      const lines = [`${tripDayLabel(dateId)} — ${td.full} · ${td.city}: ${td.note}`, `Hotel: ${anchor.label}`, ''];
-      if (dateId === '2026-12-30') lines.push('Depart Vienna 6:50 AM flight — airport taxi ~4:45–5:00 AM.', '');
+      const IND = '   ';
+      const lines = [
+        `📍 ${tripDayLabel(dateId)} — ${td.full} · ${td.city}`,
+        td.note,
+        `🏨 Hotel: ${anchor.label}`
+      ];
+      if (dateId === '2026-12-30')
+        lines.push('', '✈️ Depart Vienna 6:50 AM flight', `${IND}Airport taxi ~4:45–5:00 AM.`);
+      const segNames = { morning: '☀️ MORNING', afternoon: '🌤️ AFTERNOON', evening: '🌙 EVENING' };
       let lastSeg = null;
-      const segNames = { morning: 'MORNING', afternoon: 'AFTERNOON', evening: 'EVENING' };
       nodes.forEach((node, idx) => {
         const seg = node.kind === 'stop' ? node.segment : node.kind === 'lunch' ? 'afternoon' : node.kind === 'dinner' ? 'evening' : null;
-        if (seg && seg !== lastSeg) { lastSeg = seg; lines.push(segNames[seg]); }
+        if (seg && seg !== lastSeg) {
+          lastSeg = seg;
+          lines.push('', segNames[seg]);
+        }
+        // Leg from the previous node, as its own indented block.
         if (idx > 0) {
           const prev = nodes[idx - 1];
           const km = haversineKm(prev.lat, prev.lng, node.lat, node.lng);
           const rec = getLegRecommendation(km);
-          lines.push(`   ${rec.label} ${formatDist(km)} (~${rec.minutes} min) · 🧭 Directions: ${gmapsLegUrl(prev, node, rec.mode)}`);
+          lines.push(
+            '',
+            `${IND}↓ ${rec.label} ${formatDist(km)} (~${rec.minutes} min)`,
+            `${IND}🧭 Directions:`,
+            `${IND}${gmapsLegUrl(prev, node, rec.mode)}`,
+            ''
+          );
+        } else {
+          lines.push('');
         }
-        if (node.kind === 'hotel') lines.push(idx === 0 ? `Start: ${anchor.label}` : `${node.hotelRole || 'Return to hotel'}: ${anchor.label}`);
-        else if (node.kind === 'lunch' || node.kind === 'dinner') lines.push(`🍽 ${node.label}`);
-        else if (node.kind === 'stop' && node.item) {
+        if (node.kind === 'hotel') {
+          lines.push(`🏨 ${idx === 0 ? 'Start at hotel' : (node.hotelRole || 'Return to hotel')}: ${anchor.label}`);
+          if (anchor.address) lines.push(`${IND}📍 ${anchor.address}`);
+        } else if (node.kind === 'lunch' || node.kind === 'dinner') {
+          lines.push(`🍽 ${node.label}`);
+          if (node.address) lines.push(`${IND}📍 ${node.address}`);
+        } else if (node.kind === 'stop' && node.item) {
           const st = getDayStatus(node.item, dow, dateId);
           const k = stopKind(node.item, node);
-          lines.push(`${k.emoji} ${node.isLunch ? 'Lunch: ' : ''}${node.stopNum}. ${node.item.title} — ${st.text}${st.isHoliday ? ' 🎄' : ''}${node.item.id === 'b_hospital' && dateId === '2026-12-26' ? ' (optional — skip if running late, ~1 hr tour)' : ''}`);
+          lines.push(`${k.emoji} ${node.isLunch ? 'Lunch: ' : ''}${node.stopNum}. ${node.item.title}`);
+          lines.push(`${IND}🕘 ${st.text}${st.isHoliday ? ' 🎄 holiday hours' : ''}`);
+          if (node.item.address) lines.push(`${IND}📍 ${node.item.address}`);
+          if (node.item.id === 'b_hospital' && dateId === '2026-12-26')
+            lines.push(`${IND}⚠️ Optional — skip if running late (~1 hr tour)`);
         }
       });
-      lines.push('', `Route in Google Maps: ${gmapsFullRouteUrl(nodes)}`);
-      return lines.join('\n');
+      lines.push(
+        '',
+        '——————————',
+        '🗺️ Full route in Google Maps:',
+        gmapsFullRouteUrl(nodes),
+        '',
+        '🍽 Food & markets · 🍸 Bars · 💧 Baths & outdoors · 🏛 Sights'
+      );
+      // Collapse any accidental double blanks and strip trailing space.
+      return lines
+        .map(l => l.replace(/\s+$/, ''))
+        .filter((l, i, a) => l !== '' || (i > 0 && a[i - 1] !== ''))
+        .join('\n')
+        .trim();
     }
 
     function buildShareableText() {
       return buildDayText(state.selectedDate, dayPlan(), state.anchor) +
-        '\n\nPlanner import code: ' + encodeSharePayload();
+        '\n\n——————————\nPlanner import code:\n' + encodeSharePayload();
     }
 
     function buildDayViewHash(dateId, dp, anchor) {

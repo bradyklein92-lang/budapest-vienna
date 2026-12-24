@@ -1269,21 +1269,79 @@
       return { text: h, isClosed, isHoliday: !!holiday };
     }
 
-    function gmapsPlaceUrl(a) {
-      if (a.mapUrl) return a.mapUrl;
-      return `https://www.google.com/maps/search/?api=1&query=${a.lat},${a.lng}`;
+    // Google Maps export: resolve named POIs, not dropped pins. Raw
+    // lat,lng in a Maps URL renders as an anonymous pin, so directions
+    // use "Name, address, Budapest" queries and single-place links use
+    // the dataset's cid mapUrl when present. Coordinates are only a
+    // fallback for generic labels (GPS / map-picked points).
+    const GMAPS_NAME_OVERRIDES = {
+      '1': 'Matthias Church', '4': 'Szépművészeti Múzeum',
+      '10': 'Hősök tere', '11': 'Dohány Street Synagogue',
+      '13': 'Városliget', '17': 'Opera M1 station',
+      '20': 'Liberty Statue Gellért Hill', '32': 'Postal Savings Bank Budapest',
+      '34': "Children's Railway Budapest", '35': 'Monori Center Budapest',
+      '40': 'Budavári Sikló', '42': 'Pozsonyi út Budapest',
+      '44': 'Bartók Béla út Budapest', '46': 'Falk Miksa utca Budapest',
+      '47': 'Szabadság tér Budapest', '51': 'Margitsziget',
+      '54': 'Várkert Bazár', '57': 'Vajdahunyad Castle',
+      '59': 'Széchenyi Lánchíd', '63': 'City Park Ice Rink Budapest',
+      'b_memento': 'Memento Park Budapest'
+    };
+
+    function cleanGmapsName(title) {
+      return String(title || '')
+        .replace(/\s*\([^)]*\)\s*/g, ' ')   // drop parentheticals
+        .replace(/\s+/g, ' ').trim();
     }
 
-    function gmapsLegUrl(fromLat, fromLng, toLat, toLng, mode = 'walking') {
-      return `https://www.google.com/maps/dir/?api=1&origin=${fromLat},${fromLng}&destination=${toLat},${toLng}&travelmode=${encodeURIComponent(mode)}`;
+    function cleanGmapsAddress(address) {
+      return String(address || '')
+        .replace(/\s*\([^)]*\)\s*/g, ' ')
+        .replace(/\s+/g, ' ').replace(/\s+,/g, ',').trim();
+    }
+
+    // Search query that makes Google highlight the actual POI.
+    // Accepts a dataset place, a route node ({item} or {label}), or an
+    // anchor ({label, lat, lng}).
+    function gmapsQuery(a) {
+      if (!a) return '';
+      const place = a.item || a;
+      if (place.title) {
+        const name = GMAPS_NAME_OVERRIDES[place.id] || cleanGmapsName(place.title);
+        const addr = cleanGmapsAddress(place.address);
+        const parts = [name];
+        if (addr && !addr.toLowerCase().startsWith(name.toLowerCase())) parts.push(addr);
+        if (!/budapest/i.test(parts.join(' '))) parts.push('Budapest');
+        return parts.join(', ');
+      }
+      let label = String(a.label || '')
+        .replace(/^(Hotel Break|Return to Hotel|Hotel|Lunch|Dinner):\s*/i, '')
+        .replace(/\s*\(\d{1,2}:\d{2}\s*(AM|PM)\)\s*$/i, '')  // "(8:00 PM)" time suffix
+        .trim();
+      if (!label || /^(pinned|my current gps location)/i.test(label)) {
+        return (typeof a.lat === 'number' && typeof a.lng === 'number') ? `${a.lat},${a.lng}` : label;
+      }
+      // "Hotel Corinthia Budapest (Erzsébet krt. 43-49)" -> name, address
+      label = label.replace(/\s*\(([^)]+)\)\s*$/, ', $1').replace(/\s+/g, ' ').trim();
+      if (!/budapest/i.test(label)) label += ', Budapest';
+      return label;
+    }
+
+    function gmapsPlaceUrl(a) {
+      const place = (a && a.item) || a;
+      if (place && place.mapUrl) return place.mapUrl;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(gmapsQuery(a))}`;
+    }
+
+    function gmapsLegUrl(from, to, mode = 'walking') {
+      return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(gmapsQuery(from))}&destination=${encodeURIComponent(gmapsQuery(to))}&travelmode=${encodeURIComponent(mode)}`;
     }
 
     function gmapsFullRouteUrl(nodes) {
       if (nodes.length < 2) return 'https://www.google.com/maps';
-      const origin = `${nodes[0].lat},${nodes[0].lng}`;
-      const last = nodes[nodes.length - 1];
-      const destination = `${last.lat},${last.lng}`;
-      const waypoints = nodes.slice(1, -1).map(p => `${p.lat},${p.lng}`).join('|');
+      const origin = encodeURIComponent(gmapsQuery(nodes[0]));
+      const destination = encodeURIComponent(gmapsQuery(nodes[nodes.length - 1]));
+      const waypoints = nodes.slice(1, -1).map(p => gmapsQuery(p)).join('|');
       const urlMode = state.travelMode === 'auto' ? 'walking' : (state.travelMode === 'auto_uber' ? 'driving' : state.travelMode);
       let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=${encodeURIComponent(urlMode)}`;
       if (waypoints) url += `&waypoints=${encodeURIComponent(waypoints)}`;
@@ -1433,7 +1491,7 @@
                class="py-1.5 px-2 rounded-md font-semibold text-center bg-slate-100 text-slate-800 hover:bg-slate-200 transition">
               Google Maps ↗
             </a>
-            <a href="${gmapsLegUrl(state.anchor.lat, state.anchor.lng, a.lat, a.lng, rec.mode)}" target="_blank" rel="noopener noreferrer"
+            <a href="${gmapsLegUrl(state.anchor, a, rec.mode)}" target="_blank" rel="noopener noreferrer"
                class="py-1.5 px-2 rounded-md font-semibold text-center bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">
               ${rec.label} Here ↗
             </a>
@@ -1639,7 +1697,7 @@
                   <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                   <span>Show on map</span>
                 </button>
-                <a href="${gmapsLegUrl(state.anchor.lat, state.anchor.lng, a.lat, a.lng, rec.mode)}" target="_blank" rel="noopener noreferrer"
+                <a href="${gmapsLegUrl(state.anchor, a, rec.mode)}" target="_blank" rel="noopener noreferrer"
                    class="text-xs font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1">
                   <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
                   <span>Directions</span>
@@ -1693,7 +1751,7 @@
             totalKm += legKm;
             totalMin += rec.minutes;
             if (rec.mode === 'walking') walkLegs++; else if (rec.mode === 'driving') carLegs++; else transitLegs++;
-            const legUrl = gmapsLegUrl(prev.lat, prev.lng, node.lat, node.lng, rec.mode);
+            const legUrl = gmapsLegUrl(prev, node, rec.mode);
             const badgeCls = rec.mode === 'walking'
               ? 'bg-amber-50 text-amber-800 border-amber-200'
               : 'bg-indigo-50 text-indigo-800 border-indigo-200';

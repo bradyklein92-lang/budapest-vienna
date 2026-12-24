@@ -1219,7 +1219,12 @@
     //     Arts ~5 PM. Canonical reorder moves it to the morning on
     //     existing devices; a saved Baltazár ~12:30 PM anchor from
     //     v12 updates to ~1 PM.
-    const PLAN_SEED_VERSION = 13;
+    // v14: Dec 25 dinner is Goli (8:00 PM, Arany János u. 32) per
+    //     Brady, replacing Mazel Tov/Dobrumba. Merge swaps a saved
+    //     Mazel Tov or Dobrumba Dec 25 anchor once (anchor-only, so
+    //     Dec 25 stop order is not re-merged); a user-set different
+    //     dinner is preserved.
+    const PLAN_SEED_VERSION = 14;
 
     // One-time removals applied by mergeSeededPlan on version upgrade:
     // stops that were seeded in an earlier version and later dropped.
@@ -1230,7 +1235,7 @@
       TRIP_DATES.forEach(t => { d[t.id] = emptyDayPlan(); });
       // Pre-loaded from Grace's "Eastern Euro Trip 2026" Google Sheet
       d['2026-12-24'].dinnerAnchor = { label: 'Déryné (8:00 PM)', lat: 47.497275, lng: 19.031564, city: 'Budapest' };
-      d['2026-12-25'].dinnerAnchor = { label: 'Mazel Tov (7:30 PM — request pending)', lat: 47.500255, lng: 19.065538, city: 'Budapest' };
+      d['2026-12-25'].dinnerAnchor = { label: 'Goli (8:00 PM)', lat: 47.502501, lng: 19.05328, city: 'Budapest', address: 'Arany János utca 32, 1051' };
       d['2026-12-26'].dinnerAnchor = { label: 'Szaletly (7:45 PM)', lat: 47.51052, lng: 19.09129, city: 'Budapest' };
       d['2026-12-26'].lunchAnchor = { label: 'Baltazár Grill (~1:00 PM — reserve)', lat: 47.504648, lng: 19.029208, city: 'Budapest', address: 'Országház utca 31, 1014' };
       // Approved day plan (Dec 23, 2026), built around the anchors above and
@@ -1238,7 +1243,7 @@
       d['2026-12-24'].segments.evening = ['59', '54']; // Chain Bridge, Várkert Bazár before Déryné
       d['2026-12-25'].segments.morning = ['7a', '13', '10']; // Széchenyi, City Park, Heroes' Square
       d['2026-12-25'].segments.afternoon = ['49', '5', 'b_bazilika_market', '9', 'b_gerbeaud']; // Opera tour, Parliament exterior walk, Advent Bazilika + 5:30 PM light show, Gerbeaud
-      d['2026-12-25'].segments.evening = ['11', 'b_csendes']; // Dohány Synagogue exterior after Mazel Tov, then Csendes Létterem (Christmas opening unconfirmed)
+      d['2026-12-25'].segments.evening = ['11', 'b_csendes']; // Dohány Synagogue exterior after Goli (8 PM, near Basilica; ~15 min walk east), then Csendes Létterem (Christmas opening unconfirmed)
       d['2026-12-26'].segments.morning = ['40', '2', '3', 'b_hospital']; // Funicular, Fisherman's Bastion, National Gallery, Hospital in the Rock (optional ~1 hr tour — skip if running late)
       d['2026-12-26'].segments.afternoon = ['1', '59', 'b_belvarosi', 'b_vorosmarty_market', '4']; // Matthias Church ~2:30 PM (after ~1 PM Baltazár lunch), Chain Bridge, Belvárosi sausage snack ~4 PM (closes 5), Vörösmarty brief pass, Fine Arts Gauguin ~5 PM (open to 7)
       d['2026-12-26'].segments.evening = ['37']; // Szimpla Kert ruin bar after Szaletly dinner
@@ -1285,15 +1290,26 @@
       const dates = previousVersion >= 9
         ? TRIP_DATES.filter(t => t.id >= '2026-12-26')
         : TRIP_DATES;
+      // v14 anchor-only swap (runs even for v9+ devices whose scoped
+      // merge skips Dec 25): Goli replaces a saved Mazel Tov/Dobrumba
+      // Christmas dinner. A user-set different dinner is left alone,
+      // and Dec 25 stops/order are untouched here.
+      if (previousVersion >= 9) {
+        if (!state.days['2026-12-25']) state.days['2026-12-25'] = emptyDayPlan();
+        const d25 = state.days['2026-12-25'];
+        if (d25.dinnerAnchor && /(mazel\s*tov|dobrumba)/i.test(d25.dinnerAnchor.label || '')) {
+          d25.dinnerAnchor = seed['2026-12-25'].dinnerAnchor; changed = true;
+        }
+      }
       dates.forEach(t => {
         if (!state.days[t.id]) state.days[t.id] = emptyDayPlan();
         const dst = state.days[t.id], src = seed[t.id];
         if (!dst.lunchAnchor && src.lunchAnchor) { dst.lunchAnchor = src.lunchAnchor; changed = true; }
         if (!dst.dinnerAnchor && src.dinnerAnchor) { dst.dinnerAnchor = src.dinnerAnchor; changed = true; }
-        // v7 one-time swap: Dobrumba is closed Christmas Day, so a saved
-        // Dobrumba Dec 25 dinner becomes Mazel Tov. A user-set different
-        // dinner is left alone.
-        if (t.id === '2026-12-25' && dst.dinnerAnchor && /dobrumba/i.test(dst.dinnerAnchor.label || '')) {
+        // v7/v14 one-time swap: Dobrumba is closed Christmas Day and
+        // dinner is now Goli, so a saved Dobrumba/Mazel Tov Dec 25
+        // dinner becomes Goli. A user-set different dinner is left alone.
+        if (t.id === '2026-12-25' && dst.dinnerAnchor && /(mazel\s*tov|dobrumba)/i.test(dst.dinnerAnchor.label || '')) {
           dst.dinnerAnchor = src.dinnerAnchor; changed = true;
         }
         // v12 one-time swap: Dec 26 lunch moved to Baltazár Grill on

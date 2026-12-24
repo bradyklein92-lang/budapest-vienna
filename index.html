@@ -865,7 +865,9 @@
       '65': { '2026-12-24': 'Closed', '2026-12-25': 'Closed', '2026-12-26': 'Closed', '2026-12-27': 'Closed', '2026-12-28': 'Closed', '2026-12-29': 'Closed', '2026-12-30': 'Closed' },
       'b_gerbeaud': { '2026-12-24': '9 AM–2 PM', '2026-12-25': '9 AM–9 PM', '2026-12-26': '9 AM–9 PM' },
       'b_hospital': { '2026-12-24': 'Closed', '2026-12-25': 'Closed', '2026-12-26': '10 AM–7 PM' },
-      'b_memento': { '2026-12-24': '10 AM–4 PM', '2026-12-25': '10 AM–4 PM', '2026-12-26': '10 AM–4 PM' }
+      'b_memento': { '2026-12-24': '10 AM–4 PM', '2026-12-25': '10 AM–4 PM', '2026-12-26': '10 AM–4 PM' },
+      'b_bazilika_market': { '2026-12-24': '11 AM–3 PM', '2026-12-25': '11 AM–8 PM', '2026-12-26': '11 AM–8 PM' },
+      'b_vorosmarty_market': { '2026-12-24': '10 AM–2 PM', '2026-12-25': '11 AM–6 PM', '2026-12-26': '11 AM–6 PM' }
     };
 
     const BUDAPEST_HUBS = [
@@ -892,7 +894,7 @@
     const DEFAULT_ANCHOR = { label: 'Hotel Corinthia Budapest (Erzsébet krt. 43-49)', lat: 47.5027, lng: 19.0668 };
     const TRIP_DATES = [
       { id: '2026-12-23', label: 'Dec 23', dow: 'Wed', full: 'Wed, Dec 23', note: 'Pre-arrival / Early' },
-      { id: '2026-12-24', label: 'Dec 24', dow: 'Thu', full: 'Thu, Dec 24', note: 'Arrive Budapest (11:30 AM)' },
+      { id: '2026-12-24', label: 'Dec 24', dow: 'Thu', full: 'Thu, Dec 24', note: 'Arrive Budapest (5:10 PM)' },
       { id: '2026-12-25', label: 'Dec 25', dow: 'Fri', full: 'Fri, Dec 25', note: 'Christmas Day in Budapest' },
       { id: '2026-12-26', label: 'Dec 26', dow: 'Sat', full: 'Sat, Dec 26', note: 'Full Budapest Day' },
       { id: '2026-12-27', label: 'Dec 27', dow: 'Sun', full: 'Sun, Dec 27', note: 'Train to Vienna' },
@@ -922,15 +924,65 @@
       };
     }
 
+    // Bump when the seeded plan changes so existing devices merge the new
+    // stops in once (see mergeSeededPlan) instead of only fresh loads seeing them.
+    const PLAN_SEED_VERSION = 2;
+
     function seedGraceTripDays() {
       const d = {};
       TRIP_DATES.forEach(t => { d[t.id] = emptyDayPlan(); });
       // Pre-loaded from Grace's "Eastern Euro Trip 2026" Google Sheet
       d['2026-12-24'].dinnerAnchor = { label: 'Déryné (8:00 PM)', lat: 47.497275, lng: 19.031564 };
-      d['2026-12-25'].segments.morning = ['7a']; // Széchenyi Thermal Bath
       d['2026-12-25'].dinnerAnchor = { label: 'Dobrumba (7:30 PM)', lat: 47.501006, lng: 19.065124 };
       d['2026-12-26'].dinnerAnchor = { label: 'Szaletly (7:45 PM)', lat: 47.51052, lng: 19.09129 };
+      // Approved day plan (Dec 23, 2026), built around the anchors above and
+      // Christmas holiday hours. Closed sights are exterior/grounds walks.
+      d['2026-12-24'].segments.evening = ['59', '54']; // Chain Bridge, Várkert Bazár before Déryné
+      d['2026-12-25'].segments.morning = ['7a', '13', '10']; // Széchenyi, City Park, Heroes' Square
+      d['2026-12-25'].segments.afternoon = ['49', 'b_bazilika_market', '9', 'b_gerbeaud']; // Opera tour, Advent Bazilika + light show, Gerbeaud
+      d['2026-12-25'].segments.evening = ['11']; // Dohány Synagogue exterior after Dobrumba
+      d['2026-12-26'].segments.morning = ['40', '2', '3']; // Funicular, Fisherman's Bastion, National Gallery
+      d['2026-12-26'].segments.afternoon = ['b_hospital', '1', '59', 'b_vorosmarty_market', '4']; // Hospital in the Rock, Matthias Church, Chain Bridge, Vörösmarty market, Fine Arts (Gauguin)
+      d['2026-12-26'].segments.evening = ['63']; // City Park Ice Rink before Szaletly
       return d;
+    }
+
+    // Merge seeded stops/anchors into existing saved or cloud state without
+    // wiping user edits: only adds ids not already planned that day, and only
+    // fills anchors that are missing. Returns true if anything changed.
+    function mergeSeededPlan() {
+      const seed = seedGraceTripDays();
+      let changed = false;
+      TRIP_DATES.forEach(t => {
+        if (!state.days[t.id]) state.days[t.id] = emptyDayPlan();
+        const dst = state.days[t.id], src = seed[t.id];
+        if (!dst.lunchAnchor && src.lunchAnchor) { dst.lunchAnchor = src.lunchAnchor; changed = true; }
+        if (!dst.dinnerAnchor && src.dinnerAnchor) { dst.dinnerAnchor = src.dinnerAnchor; changed = true; }
+        const planned = new Set([...dst.segments.morning, ...dst.segments.afternoon, ...dst.segments.evening]);
+        ['morning', 'afternoon', 'evening'].forEach(k => {
+          src.segments[k].forEach(id => {
+            if (!planned.has(id)) { dst.segments[k].push(id); planned.add(id); changed = true; }
+          });
+        });
+      });
+      return changed;
+    }
+
+    function planSeedApplied() {
+      try { return parseInt(localStorage.getItem('obp_plan_seed_version') || '0', 10) >= PLAN_SEED_VERSION; }
+      catch (_) { return false; }
+    }
+
+    function markPlanSeedApplied() {
+      try { localStorage.setItem('obp_plan_seed_version', String(PLAN_SEED_VERSION)); } catch (_) {}
+    }
+
+    function cloudConfiguredLocally() {
+      try {
+        if (window.location.hash && window.location.hash.includes('cloud=')) return true;
+        const saved = localStorage.getItem('obp_cloud_cfg_v1');
+        return !!(saved && JSON.parse(saved).url);
+      } catch (_) { return false; }
     }
 
     let state = {
@@ -1004,6 +1056,13 @@
           const p = JSON.parse(savedAnchor);
           if (p && typeof p.lat === 'number' && typeof p.lng === 'number') state.anchor = p;
         }
+        // Existing devices: fold the seeded plan into saved state once.
+        // Cloud devices defer marking until after the first cloud pull, so a
+        // stale cloud copy can't overwrite the merged plan unseen.
+        if (!planSeedApplied() && mergeSeededPlan()) {
+          localStorage.setItem('obp_trip_days_v4', JSON.stringify(state.days));
+        }
+        if (!cloudConfiguredLocally()) markPlanSeedApplied();
       } catch (_) {}
     }
 
@@ -1060,6 +1119,7 @@
       const payload = {
         anchor: state.anchor,
         days: state.days,
+        planVersion: PLAN_SEED_VERSION,
         customPlaces,
         updatedAt: now,
         updatedBy: cloudConfig.user || 'Family'
@@ -1119,6 +1179,11 @@
               }
             });
           }
+          // Cloud copy predates the seeded plan: merge it in locally.
+          // Deliberately no auto-push here (avoids clobbering newer edits
+          // from another device); the next user edit syncs the merged plan.
+          if ((data.planVersion || 0) < PLAN_SEED_VERSION) mergeSeededPlan();
+          markPlanSeedApplied();
           localStorage.setItem('obp_trip_days_v4', JSON.stringify(state.days));
           localStorage.setItem('obp_anchor_v4', JSON.stringify(state.anchor));
           renderAll();
@@ -2559,7 +2624,9 @@
       { id: 'b_gerbeaud', num: '★', title: 'Café Gerbeaud', neighborhood: 'Lipótváros & Belváros (V)', category: 'Cafés & Bars', address: 'Vörösmarty tér 7-8, 1051', lat: 47.4970139, lng: 19.0504167, hours: daily('9 AM–8 PM'), summary: 'Iconic 1858 Budapest confectionery on Vörösmarty Square, famous for Gerbeaud slice and grand salons.' },
       { id: 'b_mazeltov', num: '★', title: 'Mazel Tov', neighborhood: 'Jewish Quarter (VII)', category: 'Food & Markets', address: 'Akácfa utca 47, 1073', lat: 47.500255, lng: 19.065538, hours: daily('12 PM–12 AM'), summary: 'Lush, fairy-lit courtyard ruin restaurant serving Middle Eastern & Mediterranean dishes in the Jewish Quarter.' },
       { id: 'b_hospital', num: '★', title: 'Hospital in the Rock Nuclear Bunker Museum', neighborhood: 'Castle Hill & Buda (I)', category: 'Museums & Art', address: 'Lovas út 4/c, 1012', lat: 47.500992, lng: 19.031476, hours: daily('10 AM–8 PM'), summary: 'Secret WWII subterranean hospital and Cold War nuclear bunker beneath Buda Castle (guided tours only).' },
-      { id: 'b_memento', num: '★', title: 'Memento Park (Statue Park)', neighborhood: 'Újbuda & Gellért Hill (XI)', category: 'Museums & Art', address: 'Balatoni út / Szabadkai utca, 1223', lat: 47.42632, lng: 19.00024, hours: daily('10 AM–6 PM'), summary: 'Open-air museum of monumental Communist-era statues (Lenin, Marx, Engels, Stalin’s boots) in southern Buda.' }
+      { id: 'b_memento', num: '★', title: 'Memento Park (Statue Park)', neighborhood: 'Újbuda & Gellért Hill (XI)', category: 'Museums & Art', address: 'Balatoni út / Szabadkai utca, 1223', lat: 47.42632, lng: 19.00024, hours: daily('10 AM–6 PM'), summary: 'Open-air museum of monumental Communist-era statues (Lenin, Marx, Engels, Stalin’s boots) in southern Buda.' },
+      { id: 'b_bazilika_market', num: '★', title: 'Advent Bazilika Christmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Szent István tér, 1051', lat: 47.50090, lng: 19.05350, hours: { Mon: '11 AM–10 PM', Tue: '11 AM–10 PM', Wed: '11 AM–10 PM', Thu: '11 AM–10 PM', Fri: '11 AM–11 PM', Sat: '11 AM–11 PM', Sun: '11 AM–10 PM' }, hoursNote: 'Facade light show from 5:30 PM, every half hour.', summary: 'Christmas market in front of St Stephen’s Basilica with craft stalls, mulled wine, and a 3D light show projected on the facade after dark.' },
+      { id: 'b_vorosmarty_market', num: '★', title: 'Vörösmarty Classic Xmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Vörösmarty tér, 1051', lat: 47.49690, lng: 19.05100, hours: { Mon: '11 AM–9 PM', Tue: '11 AM–9 PM', Wed: '11 AM–9 PM', Thu: '11 AM–9 PM', Fri: '11 AM–10 PM', Sat: '11 AM–10 PM', Sun: '11 AM–9 PM' }, summary: 'Budapest’s oldest Christmas market on Vörösmarty Square at the end of Váci utca, with craft stalls, food, and a free children’s miniature train.' }
     ];
 
     function loadCustomPlaces() {

@@ -1069,7 +1069,16 @@
     // v6: Csendes Létterem seeded into Dec 25 evening after Dohány (id 11).
     // v7: Dec 25 dinner swapped Dobrumba (closed Christmas) -> Mazel Tov,
     //     request pending; merge replaces a Dobrumba anchor once.
-    const PLAN_SEED_VERSION = 7;
+    // v8: Szimpla Kert (id 37) seeded into Dec 26 evening after Ice Rink,
+    //     i.e. after Szaletly dinner (closed Dec 24-25, open Dec 26).
+    // v9: City Park Ice Rink (id 63) dropped from Dec 26 (closes 9 PM, so
+    //     it never worked after Szaletly); merge removes it once from
+    //     saved/cloud Dec 26 state. Szimpla stays as the evening stop.
+    const PLAN_SEED_VERSION = 9;
+
+    // One-time removals applied by mergeSeededPlan on version upgrade:
+    // stops that were seeded in an earlier version and later dropped.
+    const REMOVED_SEED_STOPS = { '2026-12-26': ['63'] };
 
     function seedGraceTripDays() {
       const d = {};
@@ -1087,7 +1096,7 @@
       d['2026-12-25'].segments.evening = ['11', 'b_csendes']; // Dohány Synagogue exterior after Mazel Tov, then Csendes Létterem (Christmas opening unconfirmed)
       d['2026-12-26'].segments.morning = ['40', '2', '3']; // Funicular, Fisherman's Bastion, National Gallery
       d['2026-12-26'].segments.afternoon = ['b_hospital', '1', '59', 'b_belvarosi', 'b_vorosmarty_market', '4']; // Hospital in the Rock, Matthias Church, Chain Bridge, Belvárosi lunch, Vörösmarty market, Fine Arts (Gauguin)
-      d['2026-12-26'].segments.evening = ['63']; // City Park Ice Rink before Szaletly
+      d['2026-12-26'].segments.evening = ['37']; // Szimpla Kert ruin bar after Szaletly dinner
       return d;
     }
 
@@ -1112,6 +1121,16 @@
         // dinner is left alone.
         if (t.id === '2026-12-25' && dst.dinnerAnchor && /dobrumba/i.test(dst.dinnerAnchor.label || '')) {
           dst.dinnerAnchor = src.dinnerAnchor; changed = true;
+        }
+        // One-time removal of stops dropped from the seed (v9: Ice Rink
+        // on Dec 26) so saved/cloud state loses them too. Runs before the
+        // canonical reorder, which would otherwise keep them as user stops.
+        const removed = REMOVED_SEED_STOPS[t.id];
+        if (removed && removed.length) {
+          ['morning', 'afternoon', 'evening'].forEach(k => {
+            const kept = dst.segments[k].filter(id => !removed.includes(id));
+            if (kept.length !== dst.segments[k].length) { dst.segments[k] = kept; changed = true; }
+          });
         }
         const planned = new Set([...dst.segments.morning, ...dst.segments.afternoon, ...dst.segments.evening]);
         ['morning', 'afternoon', 'evening'].forEach(k => {

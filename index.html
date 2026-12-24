@@ -267,7 +267,7 @@
           <div class="flex items-center justify-between text-[11px]">
             <span class="font-semibold text-slate-600 flex items-center gap-1">
               <i data-lucide="calendar" class="w-3 h-3 text-amber-600"></i>
-              <span>1. Choose a day</span>
+              <span>Choose a day</span>
             </span>
             <div class="flex items-center gap-2">
               <select id="day-select" aria-label="Planning Day" class="hidden">
@@ -290,14 +290,14 @@
         </div>
 
         <div class="grid grid-cols-3 gap-1 bg-slate-200/70 p-1 rounded-lg">
-          <button id="tab-explore" type="button"
-                  class="py-1.5 px-2 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition">
-            2. Places (<span id="explore-count">0</span>)
-          </button>
           <button id="tab-plan" type="button"
-                  class="py-1.5 px-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1">
-            <span>3. My day</span>
+                  class="py-2 px-2 text-sm font-bold rounded-md bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1">
+            <span>Day plan</span>
             <span id="plan-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-600 text-white font-bold">0</span>
+          </button>
+          <button id="tab-explore" type="button"
+                  class="py-2 px-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">
+            Places (<span id="explore-count">0</span>)
           </button>
           <button id="tab-chat" type="button"
                   class="py-1.5 px-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1">
@@ -306,12 +306,12 @@
           </button>
         </div>
         <p id="tab-helper" class="text-[11px] leading-relaxed text-slate-500 px-0.5" aria-live="polite">
-          Your hotel and reservations are already loaded. Tap <strong class="text-slate-700">+ Add</strong> on any place you like.
+          This is the day at a glance. Share it below, or tap <strong class="text-slate-700">Places</strong> to add stops.
         </p>
       </div>
 
       <!-- TAB 1: EXPLORE FILTERS & LIST -->
-      <div id="panel-explore" class="flex-1 flex flex-col overflow-hidden">
+      <div id="panel-explore" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="p-3 border-b border-slate-200 space-y-2.5">
           <!-- Keyword search -->
           <div class="relative">
@@ -363,16 +363,61 @@
       </div>
 
       <!-- TAB 2: DAY ROUTE PLANNER -->
-      <div id="panel-plan" class="hidden flex-1 flex flex-col overflow-hidden">
-        <!-- Meal / Anchor Setup -->
-        <div class="p-3 border-b border-slate-200 bg-teal-50/40 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <i data-lucide="utensils" class="w-3.5 h-3.5 text-teal-600"></i>
-              <span>Meals</span>
-            </span>
-            <span class="text-[11px] text-slate-500">Already loaded — change only if needed</span>
+      <div id="panel-plan" class="flex-1 flex flex-col overflow-hidden">
+        <!-- Day hero + share -->
+        <div class="p-3 border-b border-slate-200 bg-amber-50/60 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div id="plan-day-title" class="text-base font-extrabold text-slate-900 leading-tight">Your day</div>
+              <div id="plan-summary" class="text-xs text-slate-500 mt-0.5">0 stops · 0.0 km · 0 min</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="optimize-plan-btn" type="button" title="Put your places in a sensible order, keeping meals in place"
+                      class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-100 transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+                <span>Best order</span>
+              </button>
+              <button id="share-plan-btn" type="button" title="Share this day by text or link"
+                      class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition">
+                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                <span>Share</span>
+              </button>
+              <button id="clear-plan-btn" type="button"
+                      class="px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 rounded-lg transition">
+                Clear
+              </button>
+            </div>
           </div>
+
+          <div class="flex items-center gap-2">
+            <a id="gmaps-full-route-btn" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer"
+               class="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm opacity-50 pointer-events-none">
+              <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+              <span>Open route in Google Maps</span>
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+            <select id="gmaps-mode" aria-label="Travel & Optimize Mode"
+                    class="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:outline-none">
+              <option value="auto">Walk + Transit</option>
+              <option value="auto_uber">Walk + Uber/Car</option>
+              <option value="walking">Walk Only</option>
+              <option value="transit">Transit Only</option>
+              <option value="driving">Uber / Car Only</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="copy-day-text-btn" type="button" class="py-2 px-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">Copy itinerary text</button>
+            <button id="copy-day-link-btn" type="button" class="py-2 px-2 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 transition">Copy web page link</button>
+          </div>
+          <p class="text-[11px] text-slate-500">Share this day: route in Google Maps, plain text for messages, or a read-only web page anyone can open.</p>
+        </div>
+
+        <!-- Sequenced Itinerary -->
+        <div id="plan-list" class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-2"></div>
+        <details id="meal-editor" class="border-t border-slate-200 bg-slate-50/60">
+          <summary class="px-3 py-2.5 text-xs font-semibold text-slate-500 cursor-pointer select-none">Edit meals &amp; hotel breaks <span class="font-normal text-slate-400">(already loaded — change only if needed)</span></summary>
+        <!-- Meal / Anchor Setup -->
+          <div class="p-3 pt-1 space-y-2">
 
           <div class="grid grid-cols-1 gap-1.5 text-xs">
             <!-- Lunch Anchor -->
@@ -419,52 +464,8 @@
             </label>
           </div>
         </div>
+        </details>
 
-        <!-- Route Summary & Optimize -->
-        <div class="p-3 border-b border-slate-200 bg-rose-50/40 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div id="plan-day-title" class="text-xs font-semibold text-slate-700">Your day</div>
-              <div id="plan-summary" class="text-xs text-slate-500 mt-0.5">0 stops · 0.0 km · 0 min</div>
-            </div>
-            <div class="flex items-center gap-1">
-              <button id="optimize-plan-btn" type="button" title="Put your places in a sensible order, keeping meals in place"
-                      class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-100 transition">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
-                <span>Best order</span>
-              </button>
-              <button id="share-plan-btn" type="button" title="Share this day by text or link"
-                      class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition">
-                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                <span>Share</span>
-              </button>
-              <button id="clear-plan-btn" type="button"
-                      class="px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 rounded-lg transition">
-                Clear
-              </button>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <a id="gmaps-full-route-btn" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer"
-               class="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm opacity-50 pointer-events-none">
-              <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
-              <span>Open route in Google Maps</span>
-              <i data-lucide="external-link" class="w-3 h-3"></i>
-            </a>
-            <select id="gmaps-mode" aria-label="Travel & Optimize Mode"
-                    class="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:outline-none">
-              <option value="auto">Walk + Transit</option>
-              <option value="auto_uber">Walk + Uber/Car</option>
-              <option value="walking">Walk Only</option>
-              <option value="transit">Transit Only</option>
-              <option value="driving">Uber / Car Only</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Sequenced Itinerary -->
-        <div id="plan-list" class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-2"></div>
 
         <!-- Suggested Next Nearby -->
         <div class="border-t border-slate-200 bg-slate-50 p-3">
@@ -557,6 +558,24 @@
   </main>
 
   <!-- Share / Import Modal -->
+  <div id="day-view" class="hidden fixed inset-0 z-[1200] bg-slate-50 overflow-y-auto">
+    <div class="max-w-xl mx-auto p-4 pb-10">
+      <div class="flex items-start justify-between gap-3 pt-2">
+        <div>
+          <div id="day-view-title" class="text-xl font-extrabold text-slate-900 leading-tight">Day plan</div>
+          <div id="day-view-sub" class="text-sm text-slate-500 mt-0.5"></div>
+        </div>
+        <button id="day-view-close" type="button" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold shrink-0">Open planner</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mt-4">
+        <a id="day-view-maps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white text-center">Route in Google Maps</a>
+        <button id="day-view-copy" type="button" class="py-2.5 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-800">Copy itinerary text</button>
+      </div>
+      <div id="day-view-list" class="mt-4 space-y-2"></div>
+      <p class="text-xs text-slate-400 mt-6">Read-only view shared from the Budapest trip planner. Times are opening hours for that day; 🎄 = holiday hours.</p>
+    </div>
+  </div>
+
   <div id="share-modal" class="hidden fixed inset-0 z-[1100] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
@@ -912,6 +931,12 @@
     function getTripDateObj(dateId) {
       return TRIP_DATES.find(t => t.id === dateId) || TRIP_DATES[1];
     }
+    // Dec 24 = Day 1 ... Dec 29 = Day 6; Dec 23/30 are travel edges.
+    function tripDayLabel(dateId) {
+      const idx = TRIP_DATES.findIndex(t => t.id === dateId);
+      if (idx >= 1 && idx <= 6) return 'Day ' + idx;
+      return idx === 0 ? 'Travel in' : 'Travel out';
+    }
 
     function emptyDayPlan() {
       return {
@@ -1001,7 +1026,7 @@
       category: 'ALL',
       radiusKm: 'ALL',
       sort: 'nearest',
-      activeTab: 'explore',
+      activeTab: 'plan',
       pickTarget: null,
       travelMode: 'auto'
     };
@@ -1559,7 +1584,8 @@
       document.getElementById('break-before-dinner-chk').checked = dayPlan().breakBeforeDinner;
       document.getElementById('return-hotel-chk').checked = dayPlan().returnToHotel;
       const td = getTripDateObj(state.selectedDate);
-      document.getElementById('plan-day-title').textContent = `${td.full} · ${td.note}`;
+      document.getElementById('plan-day-title').textContent = `${tripDayLabel(td.id)} — ${td.full}`;
+      document.getElementById('plan-day-title').title = td.note;
       renderTripDateStrip();
 
       const filtered = getFilteredActivities();
@@ -1743,7 +1769,16 @@
         let carLegs = 0;
         let html = '';
 
+        let lastSegment = null;
+        const segNames = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' };
         nodes.forEach((node, idx) => {
+          const nodeSeg = node.kind === 'stop' ? node.segment
+            : node.kind === 'lunch' ? 'afternoon'
+            : node.kind === 'dinner' ? 'evening' : null;
+          if (nodeSeg && nodeSeg !== lastSegment) {
+            lastSegment = nodeSeg;
+            html += `<div class="pt-2 pb-0.5 text-[11px] font-extrabold uppercase tracking-widest text-slate-400">${segNames[nodeSeg]}</div>`;
+          }
           if (idx > 0) {
             const prev = nodes[idx - 1];
             const legKm = haversineKm(prev.lat, prev.lng, node.lat, node.lng);
@@ -1784,12 +1819,12 @@
           } else if (node.kind === 'lunch' || node.kind === 'dinner') {
             const isLunch = node.kind === 'lunch';
             html += `
-              <div class="flex items-center justify-between gap-2 px-2.5 py-2 bg-teal-50 border border-teal-200 rounded-lg text-xs">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-6 h-6 rounded-full ${isLunch ? 'bg-teal-600' : 'bg-teal-800'} text-white flex items-center justify-center text-[11px] font-bold shrink-0">${isLunch ? 'L' : 'D'}</span>
+              <div class="flex items-center justify-between gap-2 px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-6 h-6 rounded-full bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center text-[11px] shrink-0">🍽</span>
                   <div class="min-w-0">
-                    <div class="text-[10px] uppercase tracking-wider text-teal-700 font-bold">${isLunch ? 'Lunch' : 'Dinner'}</div>
-                    <div class="font-semibold text-slate-900 truncate">${escapeHtml(node.label.replace(/^(Lunch|Dinner):\s*/, ''))}</div>
+                    <div class="font-semibold text-slate-800 truncate">${escapeHtml(node.label.replace(/^(Lunch|Dinner):\s*/, ''))}</div>
+                    <div class="text-[10px] text-slate-400">${isLunch ? 'Lunch' : 'Dinner'} reservation</div>
                   </div>
                 </div>
                 <a href="${gmapsPlaceUrl(node)}" target="_blank" rel="noopener noreferrer" class="text-teal-700 hover:text-teal-900 text-[11px] font-semibold shrink-0">Maps ↗</a>
@@ -1808,7 +1843,7 @@
                 <div class="flex items-start gap-2.5 min-w-0">
                   <span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${node.stopNum}</span>
                   <div class="min-w-0">
-                    <button type="button" onclick="window.focusActivity('${item.id}')" class="text-left font-bold text-xs text-slate-900 hover:text-amber-700 leading-snug">
+                    <button type="button" onclick="window.focusActivity('${item.id}')" class="text-left font-bold text-sm text-slate-900 hover:text-amber-700 leading-snug">
                       ${escapeHtml(item.title)}
                     </button>
                     <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.neighborhood)} · <span style="color:${cat.color}">#${item.num}</span></div>
@@ -2227,13 +2262,11 @@
         const hasMeal = !!(dp.lunchAnchor || dp.dinnerAnchor);
         const active = t.id === state.selectedDate;
         return `
-          <button type="button" data-date="${t.id}"
-                  class="px-2 py-1 rounded-lg border text-center shrink-0 transition ${active ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
-            <div class="text-[10px] font-bold leading-tight">${t.label}</div>
-            <div class="text-[9px] ${active ? 'text-amber-300' : 'text-slate-400'} leading-tight flex items-center justify-center gap-0.5">
-              <span>${t.dow}</span>
-              ${(count > 0 || hasMeal) ? `<span class="inline-block w-1.5 h-1.5 rounded-full ${active ? 'bg-amber-400' : 'bg-teal-500'}"></span>` : ''}
-            </div>
+          <button type="button" data-date="${t.id}" aria-pressed="${active}"
+                  class="px-2.5 py-2 min-w-[64px] min-h-[52px] rounded-xl border text-center shrink-0 transition ${active ? 'bg-slate-900 text-white border-slate-900 shadow' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
+            <div class="text-[10px] font-bold uppercase tracking-wide ${active ? 'text-amber-300' : 'text-amber-700'} leading-tight">${tripDayLabel(t.id)}</div>
+            <div class="text-sm font-extrabold leading-tight">${t.label}</div>
+            <div class="text-[10px] ${active ? 'text-slate-300' : 'text-slate-400'} leading-tight">${t.dow}${count ? ` · ${count} stop${count !== 1 ? 's' : ''}` : (hasMeal ? ' · dinner' : '')}</div>
           </button>`;
       }).join('');
       strip.querySelectorAll('button').forEach(btn => {
@@ -2378,18 +2411,18 @@
       document.getElementById('panel-plan').classList.toggle('hidden', tab !== 'plan');
       document.getElementById('panel-chat').classList.toggle('hidden', tab !== 'chat');
 
-      const activeCls = 'py-1.5 px-2 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1';
-      const idleCls = 'py-1.5 px-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
+      const activeCls = 'py-2 px-2 text-sm font-bold rounded-md bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1';
+      const idleCls = 'py-2 px-2 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
       document.getElementById('tab-explore').className = tab === 'explore' ? activeCls : idleCls;
       document.getElementById('tab-plan').className = tab === 'plan' ? activeCls : idleCls;
       document.getElementById('tab-chat').className = tab === 'chat' ? activeCls : idleCls;
       const helper = document.getElementById('tab-helper');
       if (helper) {
         helper.innerHTML = tab === 'plan'
-          ? 'This is your plan for the selected day. Reorder places yourself, or tap <strong class="text-slate-700">Best order</strong>.'
+          ? 'This is the day at a glance. Share it below, or tap <strong class="text-slate-700">Places</strong> to add stops.'
           : tab === 'chat'
             ? 'Optional: ask for nearby ideas or help improving the day. You never need this tab to use the planner.'
-            : 'Your hotel and reservations are already loaded. Tap <strong class="text-slate-700">+ Add</strong> on any place you like.';
+            : 'Tap <strong class="text-slate-700">+ Add</strong> on any place to put it on the selected day.';
       }
     }
     window.switchTab = switchTab;
@@ -3371,36 +3404,135 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       }
     }
 
-    function buildShareableText() {
-      const nodes = buildRouteNodes();
-      const gmapsUrl = gmapsFullRouteUrl(nodes);
-      const code = encodeSharePayload();
-      const lines = [`Budapest ${state.selectedDay} Itinerary (Offbeat Budapest Explorer)`];
-      lines.push(`Hotel: ${state.anchor.label}`);
-      lines.push('');
+    function dayNodesFor(dp, anchor) {
+      // Route nodes for an arbitrary day plan (used by share text + read-only view).
+      const nodes = [{ kind: 'hotel', label: `Hotel: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng }];
+      let n = 1;
+      const addSeg = (seg) => (dp.segments[seg] || []).forEach(id => {
+        const a = ACTIVITIES.find(x => x.id === id);
+        if (a) nodes.push({ kind: 'stop', stopNum: n++, segment: seg, label: a.title, lat: a.lat, lng: a.lng, item: a });
+      });
+      addSeg('morning');
+      if (dp.lunchAnchor) nodes.push({ kind: 'lunch', label: `Lunch: ${dp.lunchAnchor.label}`, lat: dp.lunchAnchor.lat, lng: dp.lunchAnchor.lng });
+      if (dp.breakAfterLunch) nodes.push({ kind: 'hotel', hotelRole: 'Hotel break', label: `Hotel Break: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng });
+      addSeg('afternoon');
+      if (dp.breakBeforeDinner) nodes.push({ kind: 'hotel', hotelRole: 'Hotel break', label: `Hotel Break: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng });
+      if (dp.dinnerAnchor) nodes.push({ kind: 'dinner', label: `Dinner: ${dp.dinnerAnchor.label}`, lat: dp.dinnerAnchor.lat, lng: dp.dinnerAnchor.lng });
+      addSeg('evening');
+      if (dp.returnToHotel && nodes.length > 1) nodes.push({ kind: 'hotel', label: `Return to Hotel: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng });
+      return nodes;
+    }
 
+    function buildDayText(dateId, dp, anchor) {
+      const td = getTripDateObj(dateId);
+      const dow = td.dow;
+      const nodes = dayNodesFor(dp, anchor);
+      const lines = [`${tripDayLabel(dateId)} — ${td.full}: ${td.note}`, `Hotel: ${anchor.label}`, ''];
+      let lastSeg = null;
+      const segNames = { morning: 'MORNING', afternoon: 'AFTERNOON', evening: 'EVENING' };
       nodes.forEach((node, idx) => {
+        const seg = node.kind === 'stop' ? node.segment : node.kind === 'lunch' ? 'afternoon' : node.kind === 'dinner' ? 'evening' : null;
+        if (seg && seg !== lastSeg) { lastSeg = seg; lines.push(segNames[seg]); }
         if (idx > 0) {
           const prev = nodes[idx - 1];
           const km = haversineKm(prev.lat, prev.lng, node.lat, node.lng);
           const rec = getLegRecommendation(km);
-          lines.push(`   -> ${rec.label} ${formatDist(km)} (~${rec.minutes} min)`);
+          lines.push(`   ${rec.label} ${formatDist(km)} (~${rec.minutes} min)`);
         }
-        if (node.kind === 'hotel') {
-          lines.push(idx === 0 ? `Start: ${state.anchor.label}` : `${node.hotelRole || 'Return'}: ${state.anchor.label}`);
-        } else if (node.kind === 'lunch' || node.kind === 'dinner') {
-          lines.push(`${node.label}`);
-        } else if (node.kind === 'stop' && node.item) {
-          const st = getDayStatus(node.item, state.selectedDay);
-          lines.push(`${node.stopNum}. ${node.item.title} (${state.selectedDay}: ${st.text})`);
+        if (node.kind === 'hotel') lines.push(idx === 0 ? `Start: ${anchor.label}` : `${node.hotelRole || 'Return to hotel'}: ${anchor.label}`);
+        else if (node.kind === 'lunch' || node.kind === 'dinner') lines.push(`🍽 ${node.label}`);
+        else if (node.kind === 'stop' && node.item) {
+          const st = getDayStatus(node.item, dow, dateId);
+          lines.push(`${node.stopNum}. ${node.item.title} — ${st.text}${st.isHoliday ? ' 🎄' : ''}`);
         }
       });
-
-      lines.push('');
-      lines.push(`Open Route in Google Maps: ${gmapsUrl}`);
-      lines.push('');
-      lines.push(`Browser Import Code: ${code}`);
+      lines.push('', `Route in Google Maps: ${gmapsFullRouteUrl(nodes)}`);
       return lines.join('\n');
+    }
+
+    function buildShareableText() {
+      return buildDayText(state.selectedDate, dayPlan(), state.anchor) +
+        '\n\nPlanner import code: ' + encodeSharePayload();
+    }
+
+    function buildDayViewHash(dateId, dp, anchor) {
+      const seg = (k) => (dp.segments[k] || []).join(',');
+      const meal = (m) => m ? encodeURIComponent(m.label) + '@' + m.lat + ',' + m.lng : '';
+      const parts = ['view=day', 'd=' + dateId,
+        'm=' + seg('morning'), 'a=' + seg('afternoon'), 'e=' + seg('evening')];
+      if (dp.lunchAnchor) parts.push('lunch=' + meal(dp.lunchAnchor));
+      if (dp.dinnerAnchor) parts.push('dinner=' + meal(dp.dinnerAnchor));
+      if (dp.breakAfterLunch) parts.push('bl=1');
+      if (dp.breakBeforeDinner) parts.push('bd=1');
+      if (dp.returnToHotel) parts.push('rh=1');
+      parts.push('hotel=' + encodeURIComponent(anchor.label) + '@' + anchor.lat + ',' + anchor.lng);
+      return '#' + parts.join('&');
+    }
+
+    function parseDayViewHash(hash) {
+      const params = {};
+      hash.replace(/^#/, '').split('&').forEach(kv => {
+        const i = kv.indexOf('=');
+        if (i > 0) params[kv.slice(0, i)] = kv.slice(i + 1);
+      });
+      if (params.view !== 'day' || !TRIP_DATES.some(t => t.id === params.d)) return null;
+      const ids = (v) => (v || '').split(',').filter(id => ACTIVITIES.some(a => a.id === id));
+      const meal = (v) => {
+        if (!v) return null;
+        const at = v.lastIndexOf('@');
+        if (at < 0) return null;
+        const [lat, lng] = v.slice(at + 1).split(',').map(Number);
+        if (!isFinite(lat) || !isFinite(lng)) return null;
+        return { label: decodeURIComponent(v.slice(0, at)), lat, lng };
+      };
+      const hotel = meal(params.hotel) || { ...DEFAULT_ANCHOR };
+      return {
+        dateId: params.d,
+        anchor: hotel,
+        dp: {
+          lunchAnchor: meal(params.lunch), dinnerAnchor: meal(params.dinner),
+          breakAfterLunch: params.bl === '1', breakBeforeDinner: params.bd === '1',
+          returnToHotel: params.rh === '1',
+          segments: { morning: ids(params.m), afternoon: ids(params.a), evening: ids(params.e) }
+        }
+      };
+    }
+
+    function renderDayView(view) {
+      const td = getTripDateObj(view.dateId);
+      const nodes = dayNodesFor(view.dp, view.anchor);
+      document.getElementById('day-view-title').textContent = `${tripDayLabel(view.dateId)} — ${td.full}`;
+      document.getElementById('day-view-sub').textContent = `${td.note} · Hotel: ${view.anchor.label}`;
+      document.getElementById('day-view-maps').href = gmapsFullRouteUrl(nodes);
+      let html = '', lastSeg = null;
+      const segNames = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' };
+      nodes.forEach((node, idx) => {
+        const seg = node.kind === 'stop' ? node.segment : node.kind === 'lunch' ? 'afternoon' : node.kind === 'dinner' ? 'evening' : null;
+        if (seg && seg !== lastSeg) { lastSeg = seg; html += `<div class="pt-3 text-[11px] font-extrabold uppercase tracking-widest text-slate-400">${segNames[seg]}</div>`; }
+        if (idx > 0) {
+          const prev = nodes[idx - 1];
+          const km = haversineKm(prev.lat, prev.lng, node.lat, node.lng);
+          const rec = getLegRecommendation(km);
+          html += `<div class="pl-4 text-xs text-slate-500">${rec.label} ${formatDist(km)} (~${rec.minutes} min) · <a class="text-emerald-700 font-semibold" target="_blank" rel="noopener noreferrer" href="${gmapsLegUrl(prev, node, rec.mode)}">directions ↗</a></div>`;
+        }
+        if (node.kind === 'hotel') {
+          html += `<div class="bg-slate-100 rounded-xl px-3 py-2.5 text-sm"><span class="font-bold">H</span> ${idx === 0 ? 'Start at hotel' : escapeHtml(node.hotelRole || 'Return to hotel')} — ${escapeHtml(view.anchor.label)}</div>`;
+        } else if (node.kind === 'lunch' || node.kind === 'dinner') {
+          html += `<div class="bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm">🍽 <span class="font-semibold">${escapeHtml(node.label)}</span> · <a class="text-teal-700 font-semibold" target="_blank" rel="noopener noreferrer" href="${gmapsPlaceUrl(node)}">Maps ↗</a></div>`;
+        } else if (node.item) {
+          const st = getDayStatus(node.item, td.dow, view.dateId);
+          html += `<div class="bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-sm">
+            <div class="flex gap-2.5"><span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shrink-0">${node.stopNum}</span>
+            <div class="min-w-0"><a class="font-bold text-slate-900" target="_blank" rel="noopener noreferrer" href="${gmapsPlaceUrl(node.item)}">${escapeHtml(node.item.title)} ↗</a>
+            <div class="text-xs text-slate-500">${escapeHtml(node.item.neighborhood)} · ${escapeHtml(node.item.address)}</div>
+            <div class="text-xs font-semibold ${st.isClosed ? 'text-rose-600' : 'text-emerald-700'}">${escapeHtml(st.text)}${st.isHoliday ? ' 🎄 holiday hours' : ''}</div>
+            <p class="text-xs text-slate-600 mt-1">${escapeHtml(node.item.summary)}</p></div></div></div>`;
+        }
+      });
+      document.getElementById('day-view-list').innerHTML = html;
+      document.getElementById('day-view-copy').onclick = () =>
+        copyToClipboard(buildDayText(view.dateId, view.dp, view.anchor), 'Itinerary text copied!');
+      document.getElementById('day-view').classList.remove('hidden');
     }
 
     function openShareModal() {
@@ -3414,6 +3546,18 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
     }
 
     document.getElementById('share-plan-btn').addEventListener('click', openShareModal);
+    document.getElementById('copy-day-text-btn').addEventListener('click', () => {
+      copyToClipboard(buildDayText(state.selectedDate, dayPlan(), state.anchor), 'Itinerary text copied — paste it anywhere.');
+    });
+    document.getElementById('copy-day-link-btn').addEventListener('click', () => {
+      const base = window.location.href.split('#')[0];
+      copyToClipboard(base + buildDayViewHash(state.selectedDate, dayPlan(), state.anchor),
+        'Web page link copied — anyone can open it, no login.');
+    });
+    document.getElementById('day-view-close').addEventListener('click', () => {
+      document.getElementById('day-view').classList.add('hidden');
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    });
     document.getElementById('close-share-modal-btn').addEventListener('click', () => {
       document.getElementById('share-modal').classList.add('hidden');
     });
@@ -3515,6 +3659,10 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
     initNeighborhoods();
     renderCategoryPills();
     renderAll();
+    if (window.location.hash && window.location.hash.includes('view=day')) {
+      const sharedView = parseDayViewHash(window.location.hash);
+      if (sharedView) renderDayView(sharedView);
+    }
   </script>
 </body>
 </html>

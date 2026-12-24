@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Offbeat Budapest — Interactive Activity Map &amp; Day Route Planner</title>
+  <title>Budapest &amp; Vienna — Interactive Activity Map &amp; Day Route Planner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -204,7 +204,7 @@
             <i data-lucide="compass" class="w-5 h-5"></i>
           </div>
           <div>
-            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Offbeat Budapest Explorer</h1>
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Budapest &amp; Vienna Explorer</h1>
             <p class="text-xs text-slate-500">Dec 23–30 · Pick a day, add places, see your route</p>
           </div>
         </div>
@@ -650,7 +650,7 @@
         <button id="day-view-copy" type="button" class="py-2.5 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-800">Copy itinerary text</button>
       </div>
       <div id="day-view-list" class="mt-4 space-y-2"></div>
-      <p class="text-xs text-slate-400 mt-6">Read-only view shared from the Budapest trip planner. Times are opening hours for that day; 🎄 = holiday hours.</p>
+      <p class="text-xs text-slate-400 mt-6">Read-only view shared from the Budapest &amp; Vienna trip planner. Times are opening hours for that day; 🎄 = holiday hours.</p>
     </div>
   </div>
 
@@ -714,7 +714,7 @@
         <div>
           <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
             <i data-lucide="calendar-days" class="w-4 h-4 text-teal-600"></i>
-            <span>Budapest Trip Calendar · Dec 23–30, 2026</span>
+            <span>Budapest &amp; Vienna Trip Calendar · Dec 23–30, 2026</span>
           </h2>
           <p class="text-xs text-slate-500">High-level view of your hotel, reservations, and plan for each day</p>
         </div>
@@ -740,7 +740,7 @@
             <i data-lucide="compass" class="w-4 h-4"></i>
           </div>
           <div>
-            <h2 class="text-sm font-bold">Welcome to Offbeat Budapest Explorer</h2>
+            <h2 class="text-sm font-bold">Welcome to the Budapest &amp; Vienna Explorer</h2>
             <p class="text-[11px] text-slate-300">Three simple steps — no setup needed</p>
           </div>
         </div>
@@ -788,7 +788,7 @@
 
       <div class="p-4 overflow-y-auto scrollbar-thin space-y-3.5 text-xs">
         <p class="text-slate-600 leading-relaxed">
-          Connect a free <strong>Firebase Realtime Database</strong> so everyone in your family edits the exact same live Budapest itinerary from their phone or laptop—even after you push app updates.
+          Connect a free <strong>Firebase Realtime Database</strong> so everyone in your family edits the exact same live Budapest &amp; Vienna itinerary from their phone or laptop—even after you push app updates.
         </p>
 
         <div class="space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
@@ -867,7 +867,7 @@
       outdoors: { emoji: '💧', label: 'Outdoors', pin: '#0369a1' },
       sight:    { emoji: '🏛', label: 'Sight',    pin: '#475569' }
     };
-    const BAR_IDS = new Set(['37', '66', 'b_csendes']);
+    const BAR_IDS = new Set(['37', '66', 'b_csendes', 'v_pigalle', 'v_rbar', 'v_ammutson', 'v_vinifero', 'v_mast', 'v_cafe_kandl', 'v_oboufes', 'v_chez_bernard']);
     function stopKind(item, node) {
       if (node && (node.kind === 'lunch' || node.kind === 'dinner' || node.isLunch))
         return { key: 'food', ...STOP_KINDS.food, label: node.kind === 'dinner' ? 'Dinner' : 'Lunch' };
@@ -896,6 +896,13 @@
     const ALL_24H = { Mon: 'Open 24h', Tue: 'Open 24h', Wed: 'Open 24h', Thu: 'Open 24h', Fri: 'Open 24h', Sat: 'Open 24h', Sun: 'Open 24h' };
     const daily = (str) => ({ Mon: str, Tue: str, Wed: str, Thu: str, Fri: str, Sat: str, Sun: str });
     const tueSun = (str) => ({ Mon: 'Closed', Tue: str, Wed: str, Thu: str, Fri: str, Sat: str, Sun: str });
+    // hDays('9 AM–6 PM', ['Sun'], { Sat: '9 AM–2 PM' }) — daily hours with
+    // closed weekdays and per-day overrides (used by the Vienna places).
+    const hDays = (str, closed = [], overrides = {}) => {
+      const h = daily(str);
+      closed.forEach(d => { h[d] = 'Closed'; });
+      return { ...h, ...overrides };
+    };
 
     const ACTIVITIES = [
       { id: '1', num: 1, title: 'Matthias Church & Plague Column', neighborhood: 'Castle Hill & Buda (I)', category: 'Sights & History', address: 'Szentháromság tér 2, 1014', lat: 47.50194, lng: 19.03417, mapUrl: 'https://maps.google.com/maps?cid=7120316958362913493', hours: daily('9 AM–5 PM'), summary: 'Hungary’s historic Gothic Revival coronation church with colorful Zsolnay roof tiles and the late-Baroque Plague Column behind it.' },
@@ -998,8 +1005,11 @@
       'b_memento': { '2026-12-24': '10 AM–4 PM', '2026-12-25': '10 AM–4 PM', '2026-12-26': '10 AM–4 PM' },
       'b_bazilika_market': { '2026-12-24': '11 AM–3 PM', '2026-12-25': '11 AM–8 PM', '2026-12-26': '11 AM–8 PM' },
       'b_vorosmarty_market': { '2026-12-24': '10 AM–2 PM', '2026-12-25': '11 AM–6 PM', '2026-12-26': '11 AM–6 PM' },
-      'b_belvarosi': { '2026-12-24': 'Holiday hours unconfirmed', '2026-12-25': 'Holiday hours unconfirmed', '2026-12-26': '12–10 PM (holiday unconfirmed)' },
-      'b_csendes': { '2026-12-24': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)', '2026-12-25': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)', '2026-12-26': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)' }
+      'b_belvarosi': { '2026-12-24': 'Holiday hours unconfirmed', '2026-12-25': 'Holiday hours unconfirmed', '2026-12-26': '11 AM–5 PM (holiday unconfirmed)' },
+      'b_csendes': { '2026-12-24': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)', '2026-12-25': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)', '2026-12-26': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)' },
+      // Vienna: Dec 27-29 are regular Sun-Tue days there, so weekly hours
+      // apply; only O boufés' special Christmas-Sunday opening is listed.
+      'v_oboufes': { '2026-12-27': '6–11:30 PM (Christmas Sunday special)' }
     };
 
     const BUDAPEST_HUBS = [
@@ -1020,20 +1030,73 @@
       { label: 'Hősök tere (Heroes Square)', lat: 47.5150, lng: 19.0778 }
     ];
 
+    const VIENNA_HUBS = [
+      { label: 'Stephansplatz (City Center)', lat: 48.2084, lng: 16.3735 },
+      { label: 'Karlsplatz', lat: 48.2003, lng: 16.3696 },
+      { label: 'Schwedenplatz', lat: 48.2117, lng: 16.3780 },
+      { label: 'MuseumsQuartier', lat: 48.2025, lng: 16.3580 },
+      { label: 'Praterstern', lat: 48.2186, lng: 16.3925 },
+      { label: 'Wien Hauptbahnhof', lat: 48.1852, lng: 16.3778 },
+      { label: 'Kettenbrückengasse (Naschmarkt)', lat: 48.1967, lng: 16.3618 },
+      { label: 'Westbahnhof', lat: 48.1966, lng: 16.3380 }
+    ];
+
     // =========================================================================
     // 2. STATE & PERSISTENCE (WITH SEGMENTED DAY ANCHORS)
     // =========================================================================
-    const DEFAULT_ANCHOR = { label: 'Hotel Corinthia Budapest (Erzsébet krt. 43-49)', lat: 47.5027, lng: 19.0668 };
+    // Per-city hotel anchors. state.anchor stays as a mirror of the
+    // selected day's city anchor (dozens of call sites read it);
+    // state.anchors holds the durable per-city values. Legacy saves /
+    // cloud copies with a single `anchor` are migrated by coordinates.
+    const DEFAULT_ANCHORS = {
+      Budapest: { label: 'Hotel Corinthia Budapest (Erzsébet krt. 43-49)', lat: 47.5027, lng: 19.0668, city: 'Budapest' },
+      Vienna: { label: 'Imperial Riding School Hotel (Ungargasse 60, 1030)', lat: 48.1973, lng: 16.3864, city: 'Vienna', address: 'Ungargasse 60, 1030' }
+    };
+    const DEFAULT_ANCHOR = DEFAULT_ANCHORS.Budapest;
     const TRIP_DATES = [
-      { id: '2026-12-23', label: 'Dec 23', dow: 'Wed', full: 'Wed, Dec 23', note: 'Pre-arrival / Early' },
-      { id: '2026-12-24', label: 'Dec 24', dow: 'Thu', full: 'Thu, Dec 24', note: 'Arrive Budapest (5:10 PM)' },
-      { id: '2026-12-25', label: 'Dec 25', dow: 'Fri', full: 'Fri, Dec 25', note: 'Christmas Day in Budapest' },
-      { id: '2026-12-26', label: 'Dec 26', dow: 'Sat', full: 'Sat, Dec 26', note: 'Full Budapest Day' },
-      { id: '2026-12-27', label: 'Dec 27', dow: 'Sun', full: 'Sun, Dec 27', note: 'Train to Vienna' },
-      { id: '2026-12-28', label: 'Dec 28', dow: 'Mon', full: 'Mon, Dec 28', note: 'Vienna (or Extra Day)' },
-      { id: '2026-12-29', label: 'Dec 29', dow: 'Tue', full: 'Tue, Dec 29', note: 'Vienna (or Extra Day)' },
-      { id: '2026-12-30', label: 'Dec 30', dow: 'Wed', full: 'Wed, Dec 30', note: 'Depart Vienna (6:50 AM)' }
+      { id: '2026-12-23', label: 'Dec 23', dow: 'Wed', full: 'Wed, Dec 23', city: 'Budapest', note: 'Pre-arrival / Early' },
+      { id: '2026-12-24', label: 'Dec 24', dow: 'Thu', full: 'Thu, Dec 24', city: 'Budapest', note: 'Arrive Budapest (5:10 PM)' },
+      { id: '2026-12-25', label: 'Dec 25', dow: 'Fri', full: 'Fri, Dec 25', city: 'Budapest', note: 'Christmas Day in Budapest' },
+      { id: '2026-12-26', label: 'Dec 26', dow: 'Sat', full: 'Sat, Dec 26', city: 'Budapest', note: 'Full Budapest Day' },
+      { id: '2026-12-27', label: 'Dec 27', dow: 'Sun', full: 'Sun, Dec 27', city: 'Vienna', note: 'Train to Vienna · Imperial Riding School' },
+      { id: '2026-12-28', label: 'Dec 28', dow: 'Mon', full: 'Mon, Dec 28', city: 'Vienna', note: 'Full Vienna Day' },
+      { id: '2026-12-29', label: 'Dec 29', dow: 'Tue', full: 'Tue, Dec 29', city: 'Vienna', note: 'Full Vienna Day' },
+      { id: '2026-12-30', label: 'Dec 30', dow: 'Wed', full: 'Wed, Dec 30', city: 'Vienna', note: 'Depart Vienna 6:50 AM flight · airport taxi ~4:45–5:00 AM' }
     ];
+
+    function cityForDate(dateId) {
+      const t = TRIP_DATES.find(x => x.id === dateId);
+      return t ? t.city : 'Budapest';
+    }
+    function currentCity() { return cityForDate(state.selectedDate); }
+    // A place/anchor's city: explicit field first, then label (Wien counts
+    // as Vienna), then coordinates (Vienna lng ~16.3, Budapest ~19.0).
+    // Legacy Budapest places carry no city field and resolve to Budapest.
+    function inferCity(obj) {
+      if (!obj) return currentCity();
+      if (obj.city === 'Vienna' || obj.city === 'Budapest') return obj.city;
+      const text = `${obj.label || ''} ${obj.title || ''} ${obj.address || ''}`;
+      if (/\b(vienna|wien)\b/i.test(text)) return 'Vienna';
+      if (/budapest/i.test(text)) return 'Budapest';
+      if (typeof obj.lng === 'number') return obj.lng < 18 ? 'Vienna' : 'Budapest';
+      return currentCity();
+    }
+    function placeCity(a) { return inferCity(a); }
+    function validAnchor(a) {
+      return a && typeof a.lat === 'number' && typeof a.lng === 'number' && a.label;
+    }
+    // Mirror the selected day's city anchor into state.anchor and rebuild
+    // the neighborhood dropdown for that city. Call after the selected
+    // date or the stored anchors change (day switch, cloud, import).
+    function syncAnchor() {
+      if (!state.anchors) state.anchors = { Budapest: { ...DEFAULT_ANCHORS.Budapest }, Vienna: { ...DEFAULT_ANCHORS.Vienna } };
+      ['Budapest', 'Vienna'].forEach(c => {
+        if (!validAnchor(state.anchors[c])) state.anchors[c] = { ...DEFAULT_ANCHORS[c] };
+        if (!state.anchors[c].city) state.anchors[c] = { ...state.anchors[c], city: c };
+      });
+      state.anchor = { ...state.anchors[currentCity()] };
+      if (typeof initNeighborhoods === 'function') initNeighborhoods();
+    }
     const WALK_THRESHOLD_KM = 1.2;
 
     function getWeekdayKey(dateId) {
@@ -1074,20 +1137,27 @@
     // v9: City Park Ice Rink (id 63) dropped from Dec 26 (closes 9 PM, so
     //     it never worked after Szaletly); merge removes it once from
     //     saved/cloud Dec 26 state. Szimpla stays as the evening stop.
-    const PLAN_SEED_VERSION = 9;
+    // v10: Vienna Dec 27-30 seeded (Grace's sheet anchors + Vienna places).
+    //     Devices already at v9 merge ONLY Dec 27-30, so their Budapest
+    //     days are never reordered by this upgrade.
+    // v11: Spanish Riding School moved Dec 28 -> Dec 29 11 AM (tickets
+    //     secured, per Brady); Belvárosi lunch moved to the open Károlyi
+    //     utca 17 location (Király u. 1/d permanently closed). Devices at
+    //     v9/v10 merge Dec 26-30 only.
+    const PLAN_SEED_VERSION = 11;
 
     // One-time removals applied by mergeSeededPlan on version upgrade:
     // stops that were seeded in an earlier version and later dropped.
-    const REMOVED_SEED_STOPS = { '2026-12-26': ['63'] };
+    const REMOVED_SEED_STOPS = { '2026-12-26': ['63'], '2026-12-28': ['v_spanish_riding'], '2026-12-29': ['v_secession'] };
 
     function seedGraceTripDays() {
       const d = {};
       TRIP_DATES.forEach(t => { d[t.id] = emptyDayPlan(); });
       // Pre-loaded from Grace's "Eastern Euro Trip 2026" Google Sheet
-      d['2026-12-24'].dinnerAnchor = { label: 'Déryné (8:00 PM)', lat: 47.497275, lng: 19.031564 };
-      d['2026-12-25'].dinnerAnchor = { label: 'Mazel Tov (7:30 PM — request pending)', lat: 47.500255, lng: 19.065538 };
-      d['2026-12-26'].dinnerAnchor = { label: 'Szaletly (7:45 PM)', lat: 47.51052, lng: 19.09129 };
-      d['2026-12-26'].lunchAnchor = { label: 'Belvárosi Disznótoros (~2:30 PM)', lat: 47.4985, lng: 19.0555 };
+      d['2026-12-24'].dinnerAnchor = { label: 'Déryné (8:00 PM)', lat: 47.497275, lng: 19.031564, city: 'Budapest' };
+      d['2026-12-25'].dinnerAnchor = { label: 'Mazel Tov (7:30 PM — request pending)', lat: 47.500255, lng: 19.065538, city: 'Budapest' };
+      d['2026-12-26'].dinnerAnchor = { label: 'Szaletly (7:45 PM)', lat: 47.51052, lng: 19.09129, city: 'Budapest' };
+      d['2026-12-26'].lunchAnchor = { label: 'Belvárosi Disznótoros, Károlyi u. (~2:30 PM)', lat: 47.491543, lng: 19.057813, city: 'Budapest', address: 'Károlyi utca 17, 1053' };
       // Approved day plan (Dec 23, 2026), built around the anchors above and
       // Christmas holiday hours. Closed sights are exterior/grounds walks.
       d['2026-12-24'].segments.evening = ['59', '54']; // Chain Bridge, Várkert Bazár before Déryné
@@ -1097,6 +1167,29 @@
       d['2026-12-26'].segments.morning = ['40', '2', '3']; // Funicular, Fisherman's Bastion, National Gallery
       d['2026-12-26'].segments.afternoon = ['b_hospital', '1', '59', 'b_belvarosi', 'b_vorosmarty_market', '4']; // Hospital in the Rock, Matthias Church, Chain Bridge, Belvárosi lunch, Vörösmarty market, Fine Arts (Gauguin)
       d['2026-12-26'].segments.evening = ['37']; // Szimpla Kert ruin bar after Szaletly dinner
+      // Vienna (Grace's sheet): Imperial Riding School base from Dec 27.
+      // Dec 27 morning stays empty for the train; lunch near arrival.
+      d['2026-12-27'].lunchAnchor = { label: 'Ferhat Döner (~1:00 PM)', lat: 48.1809, lng: 16.3754, city: 'Vienna', address: 'Favoritenstraße 94, 1100' };
+      d['2026-12-27'].dinnerAnchor = { label: 'Skopik & Lohn (8:00 PM)', lat: 48.2201, lng: 16.3766, city: 'Vienna', address: 'Leopoldsgasse 17, 1020' };
+      d['2026-12-27'].segments.afternoon = ['v_belvedere', 'v_stephansdom', 'v_kleines_cafe'];
+      d['2026-12-27'].segments.evening = ['v_pigalle'];
+      // Dec 28: Hofburg morning (Spanish Riding School is Dec 29 11 AM,
+      // tickets secured per Brady — Grace's sheet had it on the 28th).
+      d['2026-12-28'].lunchAnchor = { label: 'Alles Wurscht (lunch)', lat: 48.2144, lng: 16.3667, city: 'Vienna', address: 'Börseplatz 1, 1010' };
+      d['2026-12-28'].dinnerAnchor = { label: 'Griechenbeisl (8:30 PM)', lat: 48.2107, lng: 16.3772, city: 'Vienna', address: 'Fleischmarkt 11, 1010' };
+      d['2026-12-28'].segments.morning = ['v_joseph_brot', 'v_hofburg'];
+      d['2026-12-28'].segments.afternoon = ['v_khm', 'v_naschmarkt'];
+      d['2026-12-28'].segments.evening = ['v_bitzinger'];
+      d['2026-12-29'].lunchAnchor = { label: 'Meinklang (~12:30 PM, after the horses)', lat: 48.1938, lng: 16.3612, city: 'Vienna', address: 'Franzensgasse 2' };
+      d['2026-12-29'].dinnerAnchor = { label: 'Glacis Beisl (8:00 PM)', lat: 48.2033, lng: 16.3571, city: 'Vienna', address: 'Breite Gasse 4, 1070' };
+      // Dec 29: Spanish Riding School 11 AM (tickets secured), Meinklang
+      // lunch, Schönbrunn afternoon + market, Leopold/MQ before Glacis.
+      // Secession trimmed from the seed (still in Places) to fit.
+      d['2026-12-29'].segments.morning = ['v_spanish_riding'];
+      d['2026-12-29'].segments.afternoon = ['v_schonbrunn', 'v_leopold', 'v_mq'];
+      d['2026-12-29'].segments.evening = ['v_rbar'];
+      // Dec 30: no stops — 6:50 AM flight, airport taxi ~4:45-5:00 AM
+      // (carried in the day note, not as a stop).
       return d;
     }
 
@@ -1108,10 +1201,16 @@
     // marked applied, so later intentional reordering sticks). User-added
     // non-seed stops keep their current segment and relative order, after
     // the seeded stops in that segment. Returns true if anything changed.
-    function mergeSeededPlan() {
+    function mergeSeededPlan(previousVersion = 0) {
       const seed = seedGraceTripDays();
       let changed = false;
-      TRIP_DATES.forEach(t => {
+      // v10 scope: a device/cloud copy already at v9 has a settled
+      // Budapest plan — merge only the new Vienna days, never reorder
+      // Dec 23-26. Older copies get the full historical merge.
+      const dates = previousVersion >= 9
+        ? TRIP_DATES.filter(t => t.id >= '2026-12-26')
+        : TRIP_DATES;
+      dates.forEach(t => {
         if (!state.days[t.id]) state.days[t.id] = emptyDayPlan();
         const dst = state.days[t.id], src = seed[t.id];
         if (!dst.lunchAnchor && src.lunchAnchor) { dst.lunchAnchor = src.lunchAnchor; changed = true; }
@@ -1121,6 +1220,14 @@
         // dinner is left alone.
         if (t.id === '2026-12-25' && dst.dinnerAnchor && /dobrumba/i.test(dst.dinnerAnchor.label || '')) {
           dst.dinnerAnchor = src.dinnerAnchor; changed = true;
+        }
+        // v11 one-time swap: Belvárosi Király u. 1/d is permanently
+        // closed, so a saved Dec 26 Belvárosi lunch anchor pointing at
+        // the old coordinates moves to Károlyi utca 17. A user-set
+        // different lunch is left alone.
+        if (t.id === '2026-12-26' && dst.lunchAnchor && /belv/i.test(dst.lunchAnchor.label || '') &&
+            Math.abs((dst.lunchAnchor.lat || 0) - 47.4985) < 0.001) {
+          dst.lunchAnchor = src.lunchAnchor; changed = true;
         }
         // One-time removal of stops dropped from the seed (v9: Ice Rink
         // on Dec 26) so saved/cloud state loses them too. Runs before the
@@ -1178,6 +1285,7 @@
     }
 
     let state = {
+      anchors: { Budapest: { ...DEFAULT_ANCHORS.Budapest }, Vienna: { ...DEFAULT_ANCHORS.Vienna } },
       anchor: { ...DEFAULT_ANCHOR },
       days: seedGraceTripDays(),
       activeSegment: 'morning',
@@ -1243,17 +1351,29 @@
             });
           }
         }
-        const savedAnchor = localStorage.getItem('obp_anchor_v4');
-        if (savedAnchor) {
-          const p = JSON.parse(savedAnchor);
-          if (p && typeof p.lat === 'number' && typeof p.lng === 'number') state.anchor = p;
+        const savedAnchors = localStorage.getItem('obp_anchors_v1');
+        if (savedAnchors) {
+          const parsed = JSON.parse(savedAnchors);
+          ['Budapest', 'Vienna'].forEach(c => {
+            if (parsed && validAnchor(parsed[c])) state.anchors[c] = { ...parsed[c], city: c };
+          });
+        } else {
+          // Migrate the legacy single anchor into its city's slot.
+          const savedAnchor = localStorage.getItem('obp_anchor_v4');
+          if (savedAnchor) {
+            const p = JSON.parse(savedAnchor);
+            if (validAnchor(p)) state.anchors[inferCity(p)] = { ...p, city: inferCity(p) };
+          }
         }
+        syncAnchor();
         // Existing devices: fold the seeded plan into saved state once.
         // Cloud devices defer marking until after the first cloud pull, so a
         // stale cloud copy can't overwrite the merged plan unseen.
-        if (!planSeedApplied() && mergeSeededPlan()) {
+        const previousSeedVersion = parseInt(localStorage.getItem('obp_plan_seed_version') || '0', 10) || 0;
+        if (!planSeedApplied() && mergeSeededPlan(previousSeedVersion)) {
           localStorage.setItem('obp_trip_days_v4', JSON.stringify(state.days));
         }
+        try { localStorage.setItem('obp_anchors_v1', JSON.stringify(state.anchors)); } catch (_) {}
         if (!cloudConfiguredLocally()) markPlanSeedApplied();
       } catch (_) {}
     }
@@ -1309,7 +1429,8 @@
       cloudConfig.lastUpdated = now;
       const customPlaces = ACTIVITIES.filter(a => String(a.id).startsWith('c_'));
       const payload = {
-        anchor: state.anchor,
+        anchor: state.anchor, // legacy single-anchor field for old clients
+        anchors: state.anchors,
         days: state.days,
         planVersion: PLAN_SEED_VERSION,
         customPlaces,
@@ -1351,7 +1472,14 @@
               }
             });
           }
-          if (data.anchor && typeof data.anchor.lat === 'number') state.anchor = data.anchor;
+          if (data.anchors && typeof data.anchors === 'object') {
+            ['Budapest', 'Vienna'].forEach(c => {
+              if (validAnchor(data.anchors[c])) state.anchors[c] = { ...data.anchors[c], city: c };
+            });
+          } else if (validAnchor(data.anchor)) {
+            state.anchors[inferCity(data.anchor)] = { ...data.anchor, city: inferCity(data.anchor) };
+          }
+          syncAnchor();
           if (data.days && typeof data.days === 'object') {
             TRIP_DATES.forEach(t => {
               if (data.days[t.id]) {
@@ -1374,9 +1502,10 @@
           // Cloud copy predates the seeded plan: merge it in locally.
           // Deliberately no auto-push here (avoids clobbering newer edits
           // from another device); the next user edit syncs the merged plan.
-          if ((data.planVersion || 0) < PLAN_SEED_VERSION) mergeSeededPlan();
+          if ((data.planVersion || 0) < PLAN_SEED_VERSION) mergeSeededPlan(data.planVersion || 0);
           markPlanSeedApplied();
           localStorage.setItem('obp_trip_days_v4', JSON.stringify(state.days));
+          localStorage.setItem('obp_anchors_v1', JSON.stringify(state.anchors));
           localStorage.setItem('obp_anchor_v4', JSON.stringify(state.anchor));
           renderAll();
           updateCloudBadge(`Synced · last edit by ${data.updatedBy || 'Family'}`, true);
@@ -1401,6 +1530,7 @@
     function saveState() {
       try {
         localStorage.setItem('obp_trip_days_v4', JSON.stringify(state.days));
+        localStorage.setItem('obp_anchors_v1', JSON.stringify(state.anchors));
         localStorage.setItem('obp_anchor_v4', JSON.stringify(state.anchor));
       } catch (_) {}
       if (cloudEndpoint()) {
@@ -1463,7 +1593,7 @@
 
     // Google Maps export: resolve named POIs, not dropped pins. Raw
     // lat,lng in a Maps URL renders as an anonymous pin, so directions
-    // use "Name, address, Budapest" queries and single-place links use
+    // use "Name, address, <city>" queries and single-place links use
     // the dataset's cid mapUrl when present. Coordinates are only a
     // fallback for generic labels (GPS / map-picked points).
     const GMAPS_NAME_OVERRIDES = {
@@ -1499,23 +1629,32 @@
       if (!a) return '';
       const place = a.item || a;
       if (place.title) {
+        const city = placeCity(place);
         const name = GMAPS_NAME_OVERRIDES[place.id] || cleanGmapsName(place.title);
         const addr = cleanGmapsAddress(place.address);
         const parts = [name];
         if (addr && !addr.toLowerCase().startsWith(name.toLowerCase())) parts.push(addr);
-        if (!/budapest/i.test(parts.join(' '))) parts.push('Budapest');
+        const cityRe = city === 'Vienna' ? /\b(vienna|wien)\b/i : /budapest/i;
+        if (!cityRe.test(parts.join(' '))) parts.push(city);
         return parts.join(', ');
       }
       let label = String(a.label || '')
         .replace(/^(Hotel Break|Return to Hotel|Hotel|Lunch|Dinner):\s*/i, '')
-        .replace(/\s*\(\d{1,2}:\d{2}\s*(AM|PM)\)\s*$/i, '')  // "(8:00 PM)" time suffix
+        .replace(/\s*\(~?\d{1,2}:\d{2}\s*(AM|PM)[^)]*\)\s*$/i, '')  // "(8:00 PM)" time suffix
         .trim();
       if (!label || /^(pinned|my current gps location)/i.test(label)) {
         return (typeof a.lat === 'number' && typeof a.lng === 'number') ? `${a.lat},${a.lng}` : label;
       }
-      // "Hotel Corinthia Budapest (Erzsébet krt. 43-49)" -> name, address
-      label = label.replace(/\s*\(([^)]+)\)\s*$/, ', $1').replace(/\s+/g, ' ').trim();
-      if (!/budapest/i.test(label)) label += ', Budapest';
+      // "Hotel Corinthia Budapest (Erzsébet krt. 43-49)" -> name, address;
+      // a trailing "(8:00 PM)" / "(lunch)" is a plan note, not an address.
+      label = label.replace(/\s*\(([^)]+)\)\s*$/, (m, inner) =>
+        /(\d{1,2}:\d{2}|lunch|dinner|pending|request)/i.test(inner) ? '' : ', ' + inner)
+        .replace(/\s+/g, ' ').trim();
+      const addr = cleanGmapsAddress(a.address);
+      if (addr && !label.toLowerCase().includes(addr.toLowerCase())) label += ', ' + addr;
+      const city = inferCity(a);
+      const cityRe = city === 'Vienna' ? /\b(vienna|wien)\b/i : /budapest/i;
+      if (!cityRe.test(label)) label += ', ' + city;
       return label;
     }
 
@@ -1621,7 +1760,8 @@
     // =========================================================================
     function getFilteredActivities() {
       const q = state.search.trim().toLowerCase();
-      let list = ACTIVITIES.map(a => ({
+      const city = currentCity();
+      let list = ACTIVITIES.filter(a => placeCity(a) === city).map(a => ({
         ...a,
         distKm: haversineKm(state.anchor.lat, state.anchor.lng, a.lat, a.lng)
       }));
@@ -1639,13 +1779,16 @@
           a.address.toLowerCase().includes(q) ||
           a.neighborhood.toLowerCase().includes(q) ||
           a.summary.toLowerCase().includes(q) ||
-          `#${a.num}` === q ||
-          String(a.num) === q
+          `#${a.num}`.toLowerCase() === q ||
+          String(a.num).toLowerCase() === q
         );
       }
 
       if (state.sort === 'nearest') list.sort((a, b) => a.distKm - b.distKm);
-      else list.sort((a, b) => a.num - b.num);
+      else list.sort((a, b) =>
+        (parseInt(String(a.num).replace(/\D/g, ''), 10) || 999) -
+        (parseInt(String(b.num).replace(/\D/g, ''), 10) || 999) ||
+        a.title.localeCompare(b.title));
       return list;
     }
 
@@ -1709,7 +1852,7 @@
 
     function buildRouteNodes() {
       // Constructs ordered list of nodes: { kind: 'hotel'|'lunch'|'dinner'|'stop', label, lat, lng, item?, segment? }
-      const nodes = [{ kind: 'hotel', label: `Hotel: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng }];
+      const nodes = [{ kind: 'hotel', label: `Hotel: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng, city: currentCity(), address: state.anchor.address }];
       let stopCounter = 1;
 
       const lunchId = lunchStopId(dayPlan());
@@ -1719,11 +1862,11 @@
       });
 
       if (dayPlan().lunchAnchor && !lunchId) {
-        nodes.push({ kind: 'lunch', label: `Lunch: ${dayPlan().lunchAnchor.label}`, lat: dayPlan().lunchAnchor.lat, lng: dayPlan().lunchAnchor.lng });
+        nodes.push({ kind: 'lunch', label: `Lunch: ${dayPlan().lunchAnchor.label}`, lat: dayPlan().lunchAnchor.lat, lng: dayPlan().lunchAnchor.lng, city: inferCity(dayPlan().lunchAnchor), address: dayPlan().lunchAnchor.address });
       }
 
       if (dayPlan().breakAfterLunch) {
-        nodes.push({ kind: 'hotel', hotelRole: 'Mid-day Break (After Lunch)', label: `Hotel Break: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng });
+        nodes.push({ kind: 'hotel', hotelRole: 'Mid-day Break (After Lunch)', label: `Hotel Break: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng, city: currentCity(), address: state.anchor.address });
       }
 
       dayPlan().segments.afternoon.forEach(id => {
@@ -1732,11 +1875,11 @@
       });
 
       if (dayPlan().breakBeforeDinner) {
-        nodes.push({ kind: 'hotel', hotelRole: 'Hotel Refresh (Before Dinner)', label: `Hotel Break: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng });
+        nodes.push({ kind: 'hotel', hotelRole: 'Hotel Refresh (Before Dinner)', label: `Hotel Break: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng, city: currentCity(), address: state.anchor.address });
       }
 
       if (dayPlan().dinnerAnchor) {
-        nodes.push({ kind: 'dinner', label: `Dinner: ${dayPlan().dinnerAnchor.label}`, lat: dayPlan().dinnerAnchor.lat, lng: dayPlan().dinnerAnchor.lng });
+        nodes.push({ kind: 'dinner', label: `Dinner: ${dayPlan().dinnerAnchor.label}`, lat: dayPlan().dinnerAnchor.lat, lng: dayPlan().dinnerAnchor.lng, city: inferCity(dayPlan().dinnerAnchor), address: dayPlan().dinnerAnchor.address });
       }
 
       dayPlan().segments.evening.forEach(id => {
@@ -1745,7 +1888,7 @@
       });
 
       if (dayPlan().returnToHotel && nodes.length > 1) {
-        nodes.push({ kind: 'hotel', label: `Return to Hotel: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng });
+        nodes.push({ kind: 'hotel', label: `Return to Hotel: ${state.anchor.label}`, lat: state.anchor.lat, lng: state.anchor.lng, city: currentCity(), address: state.anchor.address });
       }
 
       return nodes;
@@ -1763,7 +1906,7 @@
       document.getElementById('break-before-dinner-chk').checked = dayPlan().breakBeforeDinner;
       document.getElementById('return-hotel-chk').checked = dayPlan().returnToHotel;
       const td = getTripDateObj(state.selectedDate);
-      document.getElementById('plan-day-title').textContent = `${tripDayLabel(td.id)} — ${td.full}`;
+      document.getElementById('plan-day-title').textContent = `${tripDayLabel(td.id)} — ${td.full} · ${td.city}`;
       document.getElementById('plan-day-title').title = td.note;
       renderTripDateStrip();
 
@@ -1928,13 +2071,15 @@
       const stopCount = nodes.filter(n => n.kind === 'stop').length;
 
       if (nodes.length < 2) {
-        summaryEl.textContent = 'Nothing added yet';
+        summaryEl.textContent = state.selectedDate === '2026-12-30'
+          ? 'Depart Vienna 6:50 AM flight · airport taxi ~4:45–5:00 AM'
+          : 'Nothing added yet';
         fullRouteBtn.href = 'https://www.google.com/maps';
         fullRouteBtn.classList.add('opacity-50', 'pointer-events-none');
         listEl.innerHTML = `
           <div class="text-center py-7 px-4 border-2 border-dashed border-slate-200 rounded-xl">
-            <div class="text-sm font-semibold text-slate-700">This day is still open</div>
-            <p class="text-xs text-slate-500 mt-1">Start by choosing a few places. Meals are optional, and you can change the order later.</p>
+            <div class="text-sm font-semibold text-slate-700">${state.selectedDate === '2026-12-30' ? 'Travel out — no stops planned' : 'This day is still open'}</div>
+            <p class="text-xs text-slate-500 mt-1">${state.selectedDate === '2026-12-30' ? 'Depart Vienna on the 6:50 AM flight. Book the airport taxi for ~4:45–5:00 AM.' : 'Start by choosing a few places. Meals are optional, and you can change the order later.'}</p>
             <button type="button" onclick="window.switchTab('explore')" class="mt-3 px-3 py-1.5 text-xs font-semibold bg-amber-600 text-white rounded-lg hover:bg-amber-700">Browse places</button>
           </div>`;
       } else {
@@ -2085,6 +2230,7 @@
       suggestLabelEl.textContent = stopCount > 0 ? 'Nearby places you could add next' : 'Places closest to the hotel';
 
       const nearby = ACTIVITIES
+        .filter(a => placeCity(a) === currentCity())
         .filter(a => !usedIds.includes(a.id))
         .filter(a => !state.hideClosed || !getDayStatus(a, state.selectedDay).isClosed)
         .map(a => ({ ...a, legKm: haversineKm(refLat, refLng, a.lat, a.lng) }))
@@ -2183,7 +2329,9 @@
     };
 
     function setHotelAnchor(label, lat, lng) {
-      state.anchor = { label, lat, lng };
+      const city = currentCity();
+      state.anchors[city] = { label, lat, lng, city };
+      syncAnchor();
       saveState();
       renderAll();
       map.setView([lat, lng], 14, { animate: true });
@@ -2218,7 +2366,14 @@
       'b_mazeltov': { slot: 'evening', reason: 'Fairy-lit courtyard dinner & drinks' },
       'b_gerbeaud': { slot: 'morning', reason: 'Classic morning coffee & cake' },
       'b_hospital': { slot: 'afternoon', reason: 'Afternoon guided bunker tour' },
-      'b_memento':  { slot: 'afternoon', reason: 'Outdoor statue park (closes 6 PM)' }
+      'b_memento':  { slot: 'afternoon', reason: 'Outdoor statue park (closes 6 PM)' },
+      'v_schonbrunn': { slot: 'afternoon', reason: 'Dec 29 afternoon after the horses; timed palace entry, market to 7 PM' },
+      'v_joseph_brot': { slot: 'morning', reason: 'Bakery breakfast near the hotel' },
+      'v_spanish_riding': { slot: 'morning', reason: 'Dec 29 11 AM — tickets secured' },
+      'v_naschmarkt': { slot: 'afternoon', reason: 'Market stalls into the evening; closed Sunday' },
+      'v_pigalle': { slot: 'evening', reason: 'Bar from 6 PM' },
+      'v_rbar': { slot: 'evening', reason: 'Cocktail bar from 4 PM; closed Sunday' },
+      'v_bitzinger': { slot: 'evening', reason: 'Sausage stand open to 4 AM' }
     };
 
     function parseCloseHour(hoursStr) {
@@ -2429,9 +2584,14 @@
     });
 
     function selectTripDate(dateId) {
+      const previousCity = currentCity();
       state.selectedDate = dateId;
       document.getElementById('day-select').value = dateId;
+      syncAnchor();
       renderAll();
+      if (currentCity() !== previousCity) {
+        map.setView([state.anchor.lat, state.anchor.lng], 13, { animate: true });
+      }
     }
 
     function renderTripDateStrip() {
@@ -2446,7 +2606,7 @@
                   class="px-2.5 py-2 min-w-[64px] min-h-[52px] rounded-xl border text-center shrink-0 transition ${active ? 'bg-slate-900 text-white border-slate-900 shadow' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
             <div class="text-[10px] font-bold uppercase tracking-wide ${active ? 'text-amber-300' : 'text-amber-700'} leading-tight">${tripDayLabel(t.id)}</div>
             <div class="text-sm font-extrabold leading-tight">${t.label}</div>
-            <div class="text-[10px] ${active ? 'text-slate-300' : 'text-slate-400'} leading-tight">${t.dow}${count ? ` · ${count} stop${count !== 1 ? 's' : ''}` : (hasMeal ? ' · dinner' : '')}</div>
+            <div class="text-[10px] ${active ? 'text-slate-300' : 'text-slate-400'} leading-tight">${t.dow} · ${t.city}${count ? ` · ${count} stop${count !== 1 ? 's' : ''}` : (hasMeal ? ' · dinner' : '')}</div>
           </button>`;
       }).join('');
       strip.querySelectorAll('button').forEach(btn => {
@@ -2470,7 +2630,7 @@
             <div>
               <div class="flex items-center justify-between gap-1 border-b border-slate-100 pb-1.5">
                 <div>
-                  <div class="text-xs font-bold text-slate-900">${t.full}</div>
+                  <div class="text-xs font-bold text-slate-900">${t.full} · ${t.city}</div>
                   <div class="text-[10px] text-slate-500">${t.note}</div>
                 </div>
                 <span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">${totalStops} stop${totalStops !== 1 ? 's' : ''}</span>
@@ -2514,12 +2674,13 @@
       if (e.target.id === 'calendar-modal') document.getElementById('calendar-modal').classList.add('hidden');
     });
     document.getElementById('reload-grace-btn').addEventListener('click', () => {
-      state.anchor = { ...DEFAULT_ANCHOR };
+      state.anchors = { Budapest: { ...DEFAULT_ANCHORS.Budapest }, Vienna: { ...DEFAULT_ANCHORS.Vienna } };
       state.days = seedGraceTripDays();
+      syncAnchor();
       saveState();
       renderAll();
       renderCalendarModal();
-      showToast("Restored Hotel Corinthia and the original reservations.");
+      showToast("Restored Corinthia (Budapest), Imperial Riding School (Vienna) and the original reservations.");
     });
 
     function openTutorial() {
@@ -2637,13 +2798,22 @@
 
     function initNeighborhoods() {
       const sel = document.getElementById('filter-neighborhood');
-      const hoods = [...new Set(ACTIVITIES.map(a => a.neighborhood))].sort();
+      if (!sel) return;
+      const city = currentCity();
+      const hoods = [...new Set(ACTIVITIES
+        .filter(a => placeCity(a) === city)
+        .map(a => a.neighborhood))].sort();
+      if (state.neighborhood !== 'ALL' && !hoods.includes(state.neighborhood)) {
+        state.neighborhood = 'ALL';
+      }
+      sel.innerHTML = '<option value="ALL">All Areas</option>';
       hoods.forEach(h => {
         const opt = document.createElement('option');
         opt.value = h;
         opt.textContent = h;
         sel.appendChild(opt);
       });
+      sel.value = state.neighborhood;
     }
 
     function renderCategoryPills() {
@@ -2676,20 +2846,22 @@
     // =========================================================================
     // 7. ADDRESS SEARCH (HOTEL, LUNCH, DINNER), GPS & PICK-ON-MAP
     // =========================================================================
-    async function geocodeBudapest(query) {
+    async function geocodeCity(query, city = currentCity()) {
       const q = query.trim();
       if (!q) return [];
       const qLow = q.toLowerCase();
+      const hubs = city === 'Vienna' ? VIENNA_HUBS : BUDAPEST_HUBS;
+      const bias = city === 'Vienna' ? { lat: 48.2082, lon: 16.3738 } : { lat: 47.4979, lon: 19.0543 };
       const localMatches = [
-        ...BUDAPEST_HUBS.filter(h => h.label.toLowerCase().includes(qLow)),
-        ...ACTIVITIES.filter(a => a.title.toLowerCase().includes(qLow) || a.address.toLowerCase().includes(qLow))
+        ...hubs.filter(h => h.label.toLowerCase().includes(qLow)),
+        ...ACTIVITIES.filter(a => placeCity(a) === city && (a.title.toLowerCase().includes(qLow) || a.address.toLowerCase().includes(qLow)))
           .slice(0, 4)
           .map(a => ({ label: `${a.title} (${a.address})`, lat: a.lat, lng: a.lng }))
       ].slice(0, 5);
 
       let apiMatches = [];
       try {
-        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' Budapest')}&lat=47.4979&lon=19.0543&limit=5`;
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' ' + city)}&lat=${bias.lat}&lon=${bias.lon}&limit=5`;
         const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
@@ -2707,13 +2879,16 @@
       return [...apiMatches, ...localMatches].slice(0, 6);
     }
 
+    // Back-compat alias: geocodes in the selected day's city.
+    const geocodeBudapest = (query) => geocodeCity(query, currentCity());
+
     const addrInput = document.getElementById('address-input');
     const addrSuggest = document.getElementById('address-suggestions');
 
     async function searchHotelAddress() {
-      const combined = await geocodeBudapest(addrInput.value);
+      const combined = await geocodeCity(addrInput.value);
       if (combined.length === 0) {
-        showToast('No Budapest match found. Try a street name, square, or "Pick on Map".');
+        showToast(`No ${currentCity()} match found. Try a street name, square, or "Pick on Map".`);
         return;
       }
       if (combined.length === 1) {
@@ -2748,7 +2923,7 @@
     const mealSuggest = document.getElementById('meal-suggestions');
     async function searchMealAnchor(type) {
       const inputEl = document.getElementById(type === 'lunch' ? 'lunch-input' : 'dinner-input');
-      const combined = await geocodeBudapest(inputEl.value);
+      const combined = await geocodeCity(inputEl.value);
       if (combined.length === 0) {
         showToast(`No match found for ${type}. Try a restaurant name, street, or the crosshair button.`);
         return;
@@ -2777,11 +2952,12 @@
     }
 
     function setMealAnchor(type, label, lat, lng) {
+      const anchor = { label, lat, lng, city: currentCity() };
       if (type === 'lunch') {
-        dayPlan().lunchAnchor = { label, lat, lng };
+        dayPlan().lunchAnchor = anchor;
         document.getElementById('lunch-input').value = label;
       } else {
-        dayPlan().dinnerAnchor = { label, lat, lng };
+        dayPlan().dinnerAnchor = anchor;
         document.getElementById('dinner-input').value = label;
       }
       saveState();
@@ -2861,7 +3037,8 @@
 
     document.getElementById('reset-anchor-btn').addEventListener('click', () => {
       addrInput.value = '';
-      setHotelAnchor(DEFAULT_ANCHOR.label, DEFAULT_ANCHOR.lat, DEFAULT_ANCHOR.lng);
+      const d = DEFAULT_ANCHORS[currentCity()];
+      setHotelAnchor(d.label, d.lat, d.lng);
     });
 
     // Basemap & Fit View
@@ -2897,23 +3074,83 @@
       { id: 'b_hospital', num: '★', title: 'Hospital in the Rock Nuclear Bunker Museum', neighborhood: 'Castle Hill & Buda (I)', category: 'Museums & Art', address: 'Lovas út 4/c, 1012', lat: 47.500992, lng: 19.031476, hours: daily('10 AM–8 PM'), summary: 'Secret WWII subterranean hospital and Cold War nuclear bunker beneath Buda Castle (guided tours only).' },
       { id: 'b_memento', num: '★', title: 'Memento Park (Statue Park)', neighborhood: 'Újbuda & Gellért Hill (XI)', category: 'Museums & Art', address: 'Balatoni út / Szabadkai utca, 1223', lat: 47.42632, lng: 19.00024, hours: daily('10 AM–6 PM'), summary: 'Open-air museum of monumental Communist-era statues (Lenin, Marx, Engels, Stalin’s boots) in southern Buda.' },
       { id: 'b_bazilika_market', num: '★', title: 'Advent Bazilika Christmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Szent István tér, 1051', lat: 47.50090, lng: 19.05350, hours: { Mon: '11 AM–10 PM', Tue: '11 AM–10 PM', Wed: '11 AM–10 PM', Thu: '11 AM–10 PM', Fri: '11 AM–11 PM', Sat: '11 AM–11 PM', Sun: '11 AM–10 PM' }, hoursNote: 'Facade light show from 5:30 PM, every half hour.', summary: 'Christmas market in front of St Stephen’s Basilica with craft stalls, mulled wine, and a 3D light show projected on the facade after dark.' },
-      { id: 'b_belvarosi', num: '★', title: 'Belvárosi Disznótoros', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Király utca 1/d, 1061', lat: 47.4985, lng: 19.0555, hours: { Mon: 'Hours vary', Tue: 'Hours vary', Wed: 'Hours vary', Thu: 'Hours vary', Fri: 'Hours vary', Sat: '12–10 PM', Sun: 'Hours vary' }, hoursNote: 'Dec 26 holiday opening not explicitly confirmed — check before going.', summary: 'Standing butcher counter near Deák tér: kolbász and hurka by weight with pickles and horseradish. Grace’s rec (“Sausages *** pending hours!”); Dec 26 holiday opening unconfirmed.' },
+      { id: 'b_belvarosi', num: '★', title: 'Belvárosi Disznótoros (Károlyi u.)', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Károlyi utca 17, 1053', lat: 47.491543, lng: 19.057813, hours: { Mon: '11 AM–6 PM', Tue: '11 AM–6 PM', Wed: '11 AM–6 PM', Thu: '11 AM–6 PM', Fri: '11 AM–6 PM', Sat: '11 AM–5 PM', Sun: 'Closed' }, hoursNote: 'Károlyi utca location (Király u. 1/d permanently closed). Dec 26 holiday opening not explicitly confirmed — check before going (+36 1 267 3795).', summary: 'Standing butcher counter near Ferenciek tere: kolbász and hurka by weight with pickles and horseradish. Grace’s rec (“Sausages *** pending hours!”). Király u. branch permanently closed; this Károlyi u. 17 branch is the Dec 26 lunch. Holiday opening unconfirmed.' },
       { id: 'b_vorosmarty_market', num: '★', title: 'Vörösmarty Classic Xmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Vörösmarty tér, 1051', lat: 47.49690, lng: 19.05100, hours: { Mon: '11 AM–9 PM', Tue: '11 AM–9 PM', Wed: '11 AM–9 PM', Thu: '11 AM–9 PM', Fri: '11 AM–10 PM', Sat: '11 AM–10 PM', Sun: '11 AM–9 PM' }, summary: 'Budapest’s oldest Christmas market on Vörösmarty Square at the end of Váci utca, with craft stalls, food, and a free children’s miniature train.' },
       { id: 'b_csendes', num: '★', title: 'Csendes Létterem', neighborhood: 'Lipótváros & Belváros (V)', category: 'Cafés & Bars', address: 'Ferenczy István u. 5, 1053', lat: 47.492811, lng: 19.0603205, hours: daily('~12/2 PM–12 AM (sources conflict)'), hoursNote: 'Opening time varies by source (~12 PM vs 2 PM, to midnight); Christmas (Dec 24–26) opening unconfirmed — check before going.', summary: 'Quiet, sit-down ruin bar near Astoria in a former literary café — vintage, mismatched decor for wine and cocktails rather than a party courtyard. Christmas opening unconfirmed.' }
+    ];
+
+    // Vienna places (Grace's recs + sights), Dec 27-29, 2026. Ids are
+    // v_* (not c_/b_) so they never collide with custom/bonus Budapest
+    // places; num is 'V1'.. to keep them distinct in lists and pins.
+    // Categories reuse the existing eight. Hours are Sun Dec 27 /
+    // Mon Dec 28 / Tue Dec 29 as given; unverified items say so.
+    // Rathaus and Stephansplatz Christmas markets end Dec 26, so they
+    // are deliberately not seeded here.
+    const VIENNA_PLACES = [
+      { id: 'v_alles_wurscht', num: 'V1', city: 'Vienna', title: 'Alles Wurscht', neighborhood: 'Innere Stadt (1st)', category: 'Food & Markets', address: 'Börseplatz 1, 1010', lat: 48.2144, lng: 16.3667, hours: hDays('11:30 AM–8 PM', ['Sun']), summary: 'Grace’s Dec 28 lunch pick near the Ring — sausage-focused spot, closed Sundays.' },
+      { id: 'v_joseph_brot', num: 'V2', city: 'Vienna', title: 'Joseph Brot', neighborhood: 'Landstraße (3rd)', category: 'Cafés & Bars', address: 'Landstraßer Hauptstraße 4, 1030', lat: 48.2056, lng: 16.3861, hours: daily('7:30 AM–5 PM'), hoursNote: 'Opens 7:30 AM daily; Sunday to 5 PM, weekday closing may be later — check.', summary: 'Bakery-café a short walk from the Imperial Riding School — Dec 28 morning start.' },
+      { id: 'v_oboufes', num: 'V3', city: 'Vienna', title: 'O boufés', neighborhood: 'Innere Stadt (1st)', category: 'Cafés & Bars', address: 'Dominikanerbastei 17, 1010', lat: 48.2108, lng: 16.3799, hours: hDays('6–11:30 PM', ['Sun', 'Mon']), hoursNote: 'Tue–Sat evenings, plus a special Christmas-Sunday opening Dec 27.', summary: 'Natural-wine bar/restaurant on the Dominikanerbastei; normally closed Sun–Mon.' },
+      { id: 'v_meinklang', num: 'V4', city: 'Vienna', title: 'Meinklang', neighborhood: 'Wieden & Margareten (4th/5th)', category: 'Cafés & Bars', address: 'Franzensgasse 2', lat: 48.1938, lng: 16.3612, hours: hDays('9 AM–10 PM', ['Mon'], { Sun: '9 AM–2 PM' }), summary: 'Biodynamic wine bar and shop near the Naschmarkt — Dec 29 lunch anchor; closed Mondays.' },
+      { id: 'v_mast', num: 'V5', city: 'Vienna', title: 'MAST', neighborhood: 'Alsergrund (9th)', category: 'Cafés & Bars', address: 'Porzellangasse 53, 1090', lat: 48.2250, lng: 16.3616, hours: hDays('5–11 PM', ['Mon', 'Tue']), hoursNote: 'Wed–Sun evenings; exact hours unverified — check.', summary: 'Natural-wine bar in the 9th; closed Mon–Tue, so Sunday is the window.' },
+      { id: 'v_cafe_kandl', num: 'V6', city: 'Vienna', title: 'Café Kandl', neighborhood: 'Neubau (7th)', category: 'Cafés & Bars', address: 'Kandlgasse 12, 1070', lat: 48.2028, lng: 16.3442, hours: hDays('6–11 PM', ['Sun', 'Mon']), hoursNote: 'Tue–Sat evenings; exact hours unverified — check.', summary: 'Wine-focused café in Neubau; closed Sun–Mon.' },
+      { id: 'v_vinifero', num: 'V7', city: 'Vienna', title: 'Vinifero', neighborhood: 'Leopoldstadt (2nd)', category: 'Cafés & Bars', address: 'Karmeliterplatz 2, 1020', lat: 48.2158, lng: 16.3795, hours: hDays('5–11 PM', ['Sun', 'Mon']), summary: 'Wine bar by the Karmelitermarkt; Tue–Sat evenings only.' },
+      { id: 'v_balthasar', num: 'V8', city: 'Vienna', title: 'Balthasar', neighborhood: 'Leopoldstadt (2nd)', category: 'Cafés & Bars', address: 'Praterstraße 38, 1020', lat: 48.2147, lng: 16.3850, hours: hDays('7:30 AM–7 PM', ['Sun'], { Sat: 'Hours unverified — check' }), hoursNote: 'Mon–Fri 7:30 AM–7 PM; closed Sunday, Saturday unverified.', summary: 'Coffee spot on Praterstraße for a weekday morning.' },
+      { id: 'v_caffecouture', num: 'V9', city: 'Vienna', title: 'CaffèCouture', neighborhood: 'Innere Stadt (1st)', category: 'Cafés & Bars', address: 'Freyung 2, 1010', lat: 48.2109, lng: 16.3658, hours: daily('8 AM–6 PM'), hoursNote: 'Open daily; exact hours unverified — check.', summary: 'Specialty coffee by the Freyung in the old town.' },
+      { id: 'v_rbar', num: 'V10', city: 'Vienna', title: 'R&BAR', neighborhood: 'Neubau (7th)', category: 'Cafés & Bars', address: 'Lindengasse 1, 1070', lat: 48.2013, lng: 16.3549, hours: hDays('4 PM–12 AM', ['Sun']), summary: 'Cocktail bar near MuseumsQuartier — Dec 29 evening after Glacis Beisl; closed Sundays.' },
+      { id: 'v_vollpension', num: 'V11', city: 'Vienna', title: 'Vollpension', neighborhood: 'Innere Stadt (1st)', category: 'Cafés & Bars', address: 'Johannesgasse 4A, 1010', lat: 48.2050, lng: 16.3723, hours: daily('8 AM–6 PM'), summary: 'Intergenerational café famous for cakes baked by grandmothers; open daily.' },
+      { id: 'v_glacis_beisl', num: 'V12', city: 'Vienna', title: 'Glacis Beisl', neighborhood: 'Neubau (7th)', category: 'Food & Markets', address: 'Breite Gasse 4, 1070', lat: 48.2033, lng: 16.3571, hours: daily('12 PM–12 AM'), summary: 'Beisl in the MuseumsQuartier — Dec 29 dinner at 8 PM; open daily noon to midnight.' },
+      { id: 'v_pigalle', num: 'V13', city: 'Vienna', title: 'Pigalle', neighborhood: 'Leopoldstadt (2nd)', category: 'Cafés & Bars', address: 'Praterstraße 9, 1020', lat: 48.2128, lng: 16.3805, hours: hDays('6 PM–12 AM', [], { Sun: '6 PM–12 AM (unverified — check)', Mon: '6 PM–12 AM (unverified — check)' }), hoursNote: 'Evenings from 6 PM; Sunday/Monday opening unverified — check.', summary: 'Bar on Praterstraße — Dec 27 evening after Skopik & Lohn.' },
+      { id: 'v_coffee_pirates', num: 'V14', city: 'Vienna', title: 'CoffeePirates', neighborhood: 'Alsergrund (9th)', category: 'Cafés & Bars', address: 'Spitalgasse 17, 1090', lat: 48.2174, lng: 16.3512, hours: daily('8 AM–8 PM'), hoursNote: 'Open daily; exact hours unverified — check.', summary: 'Specialty coffee near the university/Alsergrund.' },
+      { id: 'v_leo', num: 'V15', city: 'Vienna', title: 'Leo Würstelstand', neighborhood: 'Döbling (19th)', category: 'Food & Markets', address: 'Döblinger Gürtel 2, 1190', lat: 48.2318, lng: 16.3575, hours: daily('10 AM–4 AM'), hoursNote: 'Open daily late; exact hours unverified — check.', summary: 'Legendary sausage stand — Grace’s sheet alternative (“Leo’s”) to Ferhat for Dec 27 lunch, or a late-night stop.' },
+      { id: 'v_xo_grill', num: 'V16', city: 'Vienna', title: 'XO Grill', neighborhood: 'Neubau (7th)', category: 'Food & Markets', address: 'Neubaugasse 72, 1070', lat: 48.2042, lng: 16.3491, hours: hDays('12–10 PM', [], { Mon: '12–10 PM (sources conflict — check)' }), hoursNote: 'Daily noon–10 PM; Monday hours conflict between sources.', summary: 'Burger grill on Neubaugasse in Neubau.' },
+      { id: 'v_chez_bernard', num: 'V17', city: 'Vienna', title: 'Chez Bernard', neighborhood: 'Mariahilf (6th)', category: 'Cafés & Bars', address: 'Mariahilfer Straße 71A, 1060', lat: 48.1980, lng: 16.3505, hours: daily('11 AM–11 PM'), hoursNote: 'Rooftop, open daily; exact hours unverified — check.', summary: 'Rooftop bar/restaurant above Mariahilfer Straße.' },
+      { id: 'v_ammutson', num: 'V18', city: 'Vienna', title: 'AmmutsØn', neighborhood: 'Mariahilf (6th)', category: 'Cafés & Bars', address: 'Barnabitengasse 10, 1060', lat: 48.1985, lng: 16.3539, hours: daily('4 PM–1 AM'), summary: 'Craft-beer bar off Mariahilfer Straße, open daily from 4 PM.' },
+      { id: 'v_grunauer', num: 'V19', city: 'Vienna', title: 'Grünauer', neighborhood: 'Neubau (7th)', category: 'Food & Markets', address: 'Hermanngasse 32, 1070', lat: 48.2034, lng: 16.3474, hours: hDays('6 PM–12 AM', ['Sat', 'Sun']), summary: 'Modern Viennese Gasthaus in Neubau; weekday evenings only, closed weekends.' },
+      { id: 'v_griechenbeisl', num: 'V20', city: 'Vienna', title: 'Griechenbeisl', neighborhood: 'Innere Stadt (1st)', category: 'Food & Markets', address: 'Fleischmarkt 11, 1010', lat: 48.2107, lng: 16.3772, hours: daily('11 AM–11 PM'), hoursNote: 'Exact hours unverified — check; Dec 28 dinner is booked for 8:30 PM.', summary: 'Historic old-town beisl — Dec 28 dinner at 8:30 PM.' },
+      { id: 'v_ferhat', num: 'V21', city: 'Vienna', title: 'Ferhat Döner', neighborhood: 'Favoriten (10th)', category: 'Food & Markets', address: 'Favoritenstraße 94, 1100', lat: 48.1809, lng: 16.3754, hours: daily('11 AM–10 PM'), summary: 'Döner spot near Hauptbahnhof — Dec 27 lunch on arrival (Leo’s is the sheet alternative).' },
+      { id: 'v_cucina_itameshi', num: 'V22', city: 'Vienna', title: 'Cucina Itameshi', neighborhood: 'Leopoldstadt (2nd)', category: 'Food & Markets', address: 'Praterstraße 70, 1020', lat: 48.2169, lng: 16.3893, hours: hDays('12–11 PM', [], { Sun: 'Hours unverified — check' }), hoursNote: 'Mon–Sat noon–11 PM; Sunday unverified.', summary: 'Italian-Japanese kitchen on Praterstraße.' },
+      { id: 'v_plachutta', num: 'V23', city: 'Vienna', title: 'Plachutta', neighborhood: 'Innere Stadt (1st)', category: 'Food & Markets', address: 'Walfischgasse 5, 1010', lat: 48.2035, lng: 16.3712, hours: daily('11:30 AM–12 AM'), summary: 'Tafelspitz institution near the Opera, open daily late.' },
+      { id: 'v_figlmuller', num: 'V24', city: 'Vienna', title: 'Figlmüller', neighborhood: 'Innere Stadt (1st)', category: 'Food & Markets', address: 'Wollzeile 5, 1010', lat: 48.2093, lng: 16.3746, hours: daily('11 AM–10:30 PM'), summary: 'Famous oversized Wiener Schnitzel in a lane off Stephansplatz; expect a queue.' },
+      { id: 'v_anzengruber', num: 'V25', city: 'Vienna', title: 'Anzengruber', neighborhood: 'Wieden (4th)', category: 'Food & Markets', address: 'Schleifmühlgasse 19, 1040', lat: 48.1977, lng: 16.3645, hours: hDays('4 PM–1 AM', ['Sun', 'Mon']), summary: 'Old-school beisl near Karlsplatz/Naschmarkt; Tue–Sat from 4 PM.' },
+      { id: 'v_bitzinger', num: 'V26', city: 'Vienna', title: 'Bitzinger Würstelstand', neighborhood: 'Innere Stadt (1st)', category: 'Food & Markets', address: 'Albertinaplatz 1, 1010', lat: 48.2041, lng: 16.3686, hours: daily('8 AM–4 AM'), summary: 'Sausage stand by the Albertina, open almost around the clock — Dec 28 evening.' },
+      { id: 'v_kleines_cafe', num: 'V27', city: 'Vienna', title: 'Kleines Café', neighborhood: 'Innere Stadt (1st)', category: 'Cafés & Bars', address: 'Franziskanerplatz 3, 1010', lat: 48.2066, lng: 16.3744, hours: hDays('10 AM–2 AM', [], { Sun: '1 PM–2 AM' }), hoursNote: 'Cash only. Sunday opens 1 PM.', summary: 'Tiny, beloved café on Franziskanerplatz — Dec 27 afternoon; bring cash.' },
+      { id: 'v_schwarzen_kameel', num: 'V28', city: 'Vienna', title: 'Zum Schwarzen Kameel', neighborhood: 'Innere Stadt (1st)', category: 'Cafés & Bars', address: 'Bognergasse 5, 1010', lat: 48.2101, lng: 16.3682, hours: daily('8 AM–12 AM'), hoursNote: 'Bar daily 8 AM–midnight; restaurant Tue–Sat.', summary: 'Historic wine bar/delicatessen in the old town for open sandwiches and a glass.' },
+      { id: 'v_naschmarkt_deli', num: 'V29', city: 'Vienna', title: 'Naschmarkt Deli (Stand 421)', neighborhood: 'Mariahilf (6th)', category: 'Food & Markets', address: 'Naschmarkt Stand 421, 1060', lat: 48.1984, lng: 16.3627, hours: daily('9 AM–6 PM'), hoursNote: 'Open daily; exact hours unverified — check.', summary: 'Deli stand in the Naschmarkt — the other Dec 29 lunch option besides Meinklang.' },
+      { id: 'v_skopik', num: 'V30', city: 'Vienna', title: 'Skopik & Lohn', neighborhood: 'Leopoldstadt (2nd)', category: 'Food & Markets', address: 'Leopoldsgasse 17, 1020', lat: 48.2201, lng: 16.3766, hours: daily('6 PM–12 AM'), summary: 'Modern Austrian in Leopoldstadt — Dec 27 dinner at 8 PM; evenings daily.' },
+      { id: 'v_schonbrunn', num: 'V31', city: 'Vienna', title: 'Schönbrunn Palace & Gardens', neighborhood: 'Hietzing (13th)', category: 'Sights & History', address: 'Schönbrunner Schloßstraße 47, 1130', lat: 48.1845, lng: 16.3122, hours: daily('8:30 AM–5:30 PM (palace); market 10 AM–7 PM'), hoursNote: 'Book a timed palace entry; Christmas market 10 AM–7 PM.', summary: 'Habsburg summer palace, gardens and Christmas market — Dec 29 afternoon after the Spanish Riding School.' },
+      { id: 'v_belvedere', num: 'V32', city: 'Vienna', title: 'Upper Belvedere', neighborhood: 'Landstraße (3rd)', category: 'Museums & Art', address: 'Prinz Eugen-Straße 27, 1030', lat: 48.1915, lng: 16.3809, hours: daily('9 AM–7 PM'), hoursNote: 'Book an entry slot; Christmas market to 9 PM.', summary: 'Klimt’s Kiss and Austrian art in a baroque palace near the hotel — Dec 27 afternoon.' },
+      { id: 'v_khm', num: 'V33', city: 'Vienna', title: 'Kunsthistorisches Museum', neighborhood: 'Innere Stadt (1st)', category: 'Museums & Art', address: 'Burgring 5, 1010', lat: 48.2038, lng: 16.3618, hours: daily('10 AM–6 PM'), hoursNote: 'Open Mondays too (Dec 28).', summary: 'Old Masters (Bruegel, Vermeer) in a Ringstrasse palace-museum — Dec 28 afternoon.' },
+      { id: 'v_leopold', num: 'V34', city: 'Vienna', title: 'Leopold Museum', neighborhood: 'Neubau (7th)', category: 'Museums & Art', address: 'Museumsplatz 1, 1070', lat: 48.2023, lng: 16.3585, hours: daily('10 AM–6 PM'), hoursNote: 'Open Tuesdays too (Dec 29).', summary: 'Schiele and Klimt in MuseumsQuartier — Dec 29 afternoon.' },
+      { id: 'v_albertina', num: 'V35', city: 'Vienna', title: 'Albertina', neighborhood: 'Innere Stadt (1st)', category: 'Museums & Art', address: 'Albertinaplatz 1, 1010', lat: 48.2047, lng: 16.3682, hours: daily('10 AM–6 PM'), summary: 'Graphic-arts collection and modern masters above the Opera.' },
+      { id: 'v_stephansdom', num: 'V36', city: 'Vienna', title: 'Stephansdom', neighborhood: 'Innere Stadt (1st)', category: 'Sights & History', address: 'Stephansplatz 3, 1010', lat: 48.2084, lng: 16.3735, hours: hDays('9–11:30 AM & 1–4:30 PM; towers 9 AM–7 PM', [], { Sun: '1–4:30 PM; towers 9 AM–7 PM' }), hoursNote: 'Cathedral sightseeing pauses around services; towers 9 AM–7 PM. Rathaus/Stephansplatz Christmas markets end Dec 26.', summary: 'Gothic cathedral at the city’s center — Dec 27 afternoon (Sunday sightseeing from 1 PM).' },
+      { id: 'v_hofburg', num: 'V37', city: 'Vienna', title: 'Hofburg (Imperial Apartments & Sisi Museum)', neighborhood: 'Innere Stadt (1st)', category: 'Sights & History', address: 'Michaelerplatz, 1010', lat: 48.2065, lng: 16.3665, hours: daily('9 AM–5:30 PM'), summary: 'Imperial winter palace complex — Dec 28 morning.' },
+      { id: 'v_spanish_riding', num: 'V38', city: 'Vienna', title: 'Spanish Riding School', neighborhood: 'Innere Stadt (1st)', category: 'Music & Culture', address: 'Michaelerplatz 1, 1010', lat: 48.2069, lng: 16.3663, hours: hDays('Check srs.at for performances', [], { Tue: '11 AM performance — tickets secured' }), hoursNote: 'Tue Dec 29, 11 AM — tickets secured.', summary: 'Lipizzaner performance in the Winter Riding School — Tue Dec 29 at 11 AM, tickets secured. Arrive early for entry/security.' },
+      { id: 'v_naschmarkt', num: 'V39', city: 'Vienna', title: 'Naschmarkt', neighborhood: 'Mariahilf (6th)', category: 'Food & Markets', address: 'Naschmarkt, 1060', lat: 48.1986, lng: 16.3639, hours: hDays('6 AM–9 PM', ['Sun']), hoursNote: 'Sunday stalls closed (some restaurants may open); Mon–Tue 6 AM–9 PM.', summary: 'Vienna’s big food market along the Wienzeile — Dec 28 afternoon.' },
+      { id: 'v_mq', num: 'V40', city: 'Vienna', title: 'MuseumsQuartier', neighborhood: 'Neubau (7th)', category: 'Architecture & Walks', address: 'Museumsplatz 1, 1070', lat: 48.2025, lng: 16.3580, hours: daily('Courtyard open; museums vary'), summary: 'Former imperial stables turned museum quarter with a big courtyard — Dec 29 afternoon.' },
+      { id: 'v_prater', num: 'V41', city: 'Vienna', title: 'Prater & Riesenrad', neighborhood: 'Leopoldstadt (2nd)', category: 'Transit & Quirky', address: 'Riesenradplatz 1, 1020', lat: 48.2167, lng: 16.3959, hours: daily('10 AM–10:15 PM (wheel)'), hoursNote: 'Giant wheel 10 AM–10:15 PM; winter market in the Prater.', summary: 'The 1897 Giant Ferris Wheel and winter market at the Prater entrance.' },
+      { id: 'v_hundertwasser', num: 'V42', city: 'Vienna', title: 'Hundertwasserhaus', neighborhood: 'Landstraße (3rd)', category: 'Architecture & Walks', address: 'Kegelgasse 36-38, 1030', lat: 48.2072, lng: 16.3942, hours: ALL_24H, hoursNote: 'Exterior only — residents’ building.', summary: 'Hundertwasser’s colorful, uneven apartment house; view from outside.' },
+      { id: 'v_karlskirche', num: 'V43', city: 'Vienna', title: 'Karlskirche', neighborhood: 'Wieden (4th)', category: 'Sights & History', address: 'Karlsplatz, 1040', lat: 48.1982, lng: 16.3715, hours: hDays('9 AM–6 PM', [], { Sun: '11:30 AM–7 PM' }), summary: 'Baroque domed church on Karlsplatz with a panorama lift to the frescoes.' },
+      { id: 'v_opera', num: 'V44', city: 'Vienna', title: 'Vienna State Opera', neighborhood: 'Innere Stadt (1st)', category: 'Music & Culture', address: 'Opernring 2, 1010', lat: 48.2030, lng: 16.3691, hours: daily('Guided tours — times unverified, check'), hoursNote: 'Tour times unverified — check before going.', summary: 'The Ringstrasse opera house; guided tours run on performance days.' },
+      { id: 'v_secession', num: 'V45', city: 'Vienna', title: 'Secession Building', neighborhood: 'Innere Stadt (1st)', category: 'Museums & Art', address: 'Friedrichstraße 12, 1010', lat: 48.2007, lng: 16.3659, hours: hDays('10 AM–6 PM', ['Mon']), summary: 'Klimt’s Beethoven Frieze under the golden cabbage dome — Dec 29 afternoon; closed Mondays.' },
+      { id: 'v_stadtpark', num: 'V46', city: 'Vienna', title: 'Stadtpark', neighborhood: 'Landstraße (3rd)', category: 'Baths & Outdoors', address: 'Stadtpark, 1030', lat: 48.2043, lng: 16.3798, hours: ALL_24H, summary: 'Park between the Ring and the hotel, with the gilded Johann Strauss monument.' },
+      { id: 'v_donaukanal', num: 'V47', city: 'Vienna', title: 'Donaukanal (Schwedenplatz)', neighborhood: 'Innere Stadt (1st)', category: 'Baths & Outdoors', address: 'Schwedenplatz, 1010', lat: 48.2117, lng: 16.3780, hours: ALL_24H, summary: 'Danube Canal promenade and street art from Schwedenplatz toward the 2nd district.' },
+      { id: 'v_karmelitermarkt', num: 'V48', city: 'Vienna', title: 'Karmelitermarkt', neighborhood: 'Leopoldstadt (2nd)', category: 'Food & Markets', address: 'Karmelitermarkt, 1020', lat: 48.2166, lng: 16.3755, hours: hDays('6 AM–9 PM', ['Sun']), hoursNote: 'Sunday stalls closed; stall hours vary — check.', summary: 'Neighborhood market in Leopoldstadt, near Skopik & Lohn and Vinifero.' },
+      { id: 'v_brunnenmarkt', num: 'V49', city: 'Vienna', title: 'Brunnenmarkt & Yppenplatz', neighborhood: 'Ottakring (16th)', category: 'Food & Markets', address: 'Brunnengasse, 1160', lat: 48.2145, lng: 16.3335, hours: hDays('6 AM–9 PM', ['Sun']), hoursNote: 'Sunday stalls closed; stall hours vary — check.', summary: 'Long street market to Yppenplatz’s cafés in Ottakring.' },
+      { id: 'v_mayer', num: 'V50', city: 'Vienna', title: 'Mayer am Pfarrplatz', neighborhood: 'Döbling (19th)', category: 'Food & Markets', address: 'Pfarrplatz 2, 1190', lat: 48.2550, lng: 16.3588, hours: hDays('4 PM–12 AM', [], { Sun: '12 PM–12 AM' }), summary: 'Heuriger wine tavern in Heiligenstadt (Beethoven lived nearby); Sunday from noon, Mon–Tue from 4 PM.' }
     ];
 
     function loadCustomPlaces() {
       try {
         const saved = localStorage.getItem('obp_custom_places_v1');
         const list = saved ? JSON.parse(saved) : [];
-        const combined = [...BONUS_PLACES, ...(Array.isArray(list) ? list : [])];
+        const combined = [...BONUS_PLACES, ...VIENNA_PLACES, ...(Array.isArray(list) ? list : [])];
         combined.forEach(p => {
           if (!ACTIVITIES.some(a => a.id === p.id)) {
             ACTIVITIES.push(p);
           }
         });
       } catch (_) {
-        BONUS_PLACES.forEach(p => { if (!ACTIVITIES.some(a => a.id === p.id)) ACTIVITIES.push(p); });
+        [...BONUS_PLACES, ...VIENNA_PLACES].forEach(p => { if (!ACTIVITIES.some(a => a.id === p.id)) ACTIVITIES.push(p); });
       }
     }
 
@@ -3003,8 +3240,9 @@
       const nodes = buildRouteNodes();
       const routeSummary = nodes.map((n, i) => `${i + 1}. ${n.label} (${n.lat.toFixed(4)}, ${n.lng.toFixed(4)})`).join('\n');
 
-      const sysText = `You are a proactive Budapest trip planner assistant embedded in an interactive map app.
-Current Planning Date: ${td.full}, 2026 (${td.note}).
+      const city = currentCity();
+      const sysText = `You are a proactive ${city} trip planner assistant embedded in an interactive map app.
+Current Planning Date: ${td.full}, 2026 (${td.note}). City: ${city}.
 Hotel: ${state.anchor.label} (${state.anchor.lat}, ${state.anchor.lng}).
 Travel Mode: ${state.travelMode}.
 Current Planned Route for ${td.full}:
@@ -3012,10 +3250,10 @@ ${routeSummary || 'No stops yet.'}
 Lunch Anchor: ${dp.lunchAnchor ? dp.lunchAnchor.label : 'None'}.
 Dinner Anchor: ${dp.dinnerAnchor ? dp.dinnerAnchor.label : 'None'}.
 
-Use Google Search to verify live opening hours (especially Christmas Dec 24-26 holiday closures in Budapest!), real-time recommendations for coffee shops, snack spots, bars, or restaurants near the planned route, and suggest concrete refinements.
-Keep your answer concise and practical. If you recommend specific new Budapest places to add, include a JSON block at the very end in this exact format so the app can create 1-click "+ Add" buttons:
+Use Google Search to verify live opening hours (especially Christmas Dec 24-26 holiday closures in Budapest, and Sun-Tue hours in Vienna Dec 27-29!), real-time recommendations for coffee shops, snack spots, bars, or restaurants near the planned route, and suggest concrete refinements.
+Keep your answer concise and practical. If you recommend specific new ${city} places to add, include a JSON block at the very end in this exact format so the app can create 1-click "+ Add" buttons:
 \`\`\`json
-{"suggestions":[{"title":"Place Name","address":"Street, Budapest","lat":47.50,"lng":19.06,"category":"Cafés & Bars","segment":"afternoon","hours":"8 AM–6 PM","note":"Why it fits"}]}
+{"suggestions":[{"title":"Place Name","address":"Street, ${city}","lat":${city === 'Vienna' ? '48.21' : '47.50'},"lng":${city === 'Vienna' ? '16.37' : '19.06'},"category":"Cafés & Bars","segment":"afternoon","hours":"8 AM–6 PM","note":"Why it fits"}]}
 \`\`\`
 Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés & Bars", "Baths & Outdoors", "Music & Culture", "Architecture & Walks", "Transit & Quirky". Valid segments: "morning", "afternoon", "evening", "lunch", "dinner".`;
 
@@ -3081,7 +3319,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       chatMessagesEl.innerHTML = '';
       appendChatBubble(
         'assistant',
-        `Hi! I'm your Budapest Trip Assistant for ${state.selectedDay}.\nI can add any Budapest spot (even outside Offbeat Budapest), remove or move stops, switch to Uber/Car or Transit, and check your route for closed venues or better pacing.`
+        `Hi! I'm your ${currentCity()} Trip Assistant for ${state.selectedDay}.\nI can add any ${currentCity()} spot, remove or move stops, switch to Uber/Car or Transit, and check your route for closed venues or better pacing.`
       );
     }
 
@@ -3097,8 +3335,9 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
 
     function findActivityByName(query) {
       const q = query.toLowerCase().trim();
-      return ACTIVITIES.find(a => a.title.toLowerCase().includes(q)) ||
-             ACTIVITIES.find(a => q.split(/\s+/).filter(w => w.length > 3).some(w => a.title.toLowerCase().includes(w)));
+      const pool = ACTIVITIES.filter(a => placeCity(a) === currentCity());
+      return pool.find(a => a.title.toLowerCase().includes(q)) ||
+             pool.find(a => q.split(/\s+/).filter(w => w.length > 3).some(w => a.title.toLowerCase().includes(w)));
     }
 
     async function handleChatQuery(rawText) {
@@ -3122,7 +3361,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
                 let lat = parseFloat(sg.lat);
                 let lng = parseFloat(sg.lng);
                 if (!lat || !lng) {
-                  const geo = await geocodeBudapest(sg.title + ' ' + (sg.address || ''));
+                  const geo = await geocodeCity(sg.title + ' ' + (sg.address || ''));
                   if (geo.length) { lat = geo[0].lat; lng = geo[0].lng; }
                 }
                 if (!lat || !lng) { showToast('Could not locate coordinates for ' + sg.title); return; }
@@ -3135,8 +3374,9 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
                   num: '+',
                   title: sg.title,
                   neighborhood: 'AI Web Pick',
+                  city: currentCity(),
                   category: CATEGORIES[sg.category] ? sg.category : 'Cafés & Bars',
-                  address: sg.address || 'Budapest',
+                  address: sg.address || currentCity(),
                   lat, lng,
                   hours: daily(sg.hours || 'Check Maps'),
                   summary: sg.note || 'Added via Gemini Live Search.'
@@ -3188,7 +3428,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       if (low.includes('closed') || low.includes('check') || low.includes('audit') || low.includes('review')) {
         const ids = allPlanIds();
         if (ids.length === 0) {
-          const closedToday = ACTIVITIES.filter(a => getDayStatus(a, state.selectedDay).isClosed).slice(0, 5);
+          const closedToday = ACTIVITIES.filter(a => placeCity(a) === currentCity() && getDayStatus(a, state.selectedDay).isClosed).slice(0, 5);
           appendChatBubble(
             'assistant',
             `Your ${state.selectedDay} route is currently empty. FYI, on ${state.selectedDay}, ${closedToday.length ? closedToday.map(c => c.title).join(', ') + ' are closed' : 'all curated spots are open'}.`
@@ -3279,14 +3519,15 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
 
         let spot = findActivityByName(cleanName);
         if (!spot) {
-          const geo = await geocodeBudapest(cleanName);
+          const geo = await geocodeCity(cleanName);
           if (geo.length > 0) {
             const top = geo[0];
             spot = {
               id: 'c_' + Date.now(),
               num: '+',
               title: cleanName.replace(/\b\w/g, c => c.toUpperCase()),
-              neighborhood: 'Custom Budapest Spot',
+              neighborhood: `Custom ${currentCity()} Spot`,
+              city: currentCity(),
               category: targetSeg === 'lunch' || targetSeg === 'dinner' ? 'Food & Markets' : 'Sights & History',
               address: top.label,
               lat: top.lat,
@@ -3300,7 +3541,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
         }
 
         if (!spot) {
-          appendChatBubble('assistant', `I couldn't locate "${cleanName}" in Budapest. Try including a street name or neighborhood.`);
+          appendChatBubble('assistant', `I couldn't locate "${cleanName}" in ${currentCity()}. Try including a street name or neighborhood.`);
           return;
         }
 
@@ -3336,6 +3577,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
           const seg = findSegmentOf(foundOld.id);
           const used = allPlanIds();
           const alt = ACTIVITIES
+            .filter(a => placeCity(a) === currentCity())
             .filter(a => !used.includes(a.id) && a.category === foundOld.category && !getDayStatus(a, state.selectedDay).isClosed)
             .map(a => ({ ...a, km: haversineKm(foundOld.lat, foundOld.lng, a.lat, a.lng) }))
             .sort((a, b) => a.km - b.km)[0];
@@ -3352,7 +3594,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       // 8. Full-day or time-block auto-plan ("plan a day", "suggest a morning")
       if (low.includes('plan a') || low.includes('build a') || low.includes('create a') || low.includes('itinerary')) {
         const used = allPlanIds();
-        const openPool = ACTIVITIES.filter(a => !used.includes(a.id) && !getDayStatus(a, state.selectedDay).isClosed);
+        const openPool = ACTIVITIES.filter(a => placeCity(a) === currentCity() && !used.includes(a.id) && !getDayStatus(a, state.selectedDay).isClosed);
         const mornPick = openPool.find(a => (BEST_TIME_BY_ID[a.id]?.slot === 'morning')) || openPool[0];
         const aftPick = openPool.find(a => a.id !== mornPick?.id && (!BEST_TIME_BY_ID[a.id] || BEST_TIME_BY_ID[a.id].slot === 'afternoon'));
         const evePick = openPool.find(a => a.id !== mornPick?.id && a.id !== aftPick?.id && BEST_TIME_BY_ID[a.id]?.slot === 'evening');
@@ -3405,6 +3647,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
 
       const used = allPlanIds();
       let candidates = ACTIVITIES
+        .filter(a => placeCity(a) === currentCity())
         .filter(a => !used.includes(a.id))
         .filter(a => !getDayStatus(a, state.selectedDay).isClosed);
 
@@ -3420,7 +3663,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       }
 
       // Neighborhood or free-text match
-      const words = low.split(/[^a-z0-9áéíóöőúüű]+/).filter(w => w.length > 3 && !['what','where','when','which','that','this','with','from','about','near','good','best','some','spots','places','things','budapest','today','route'].includes(w));
+      const words = low.split(/[^a-z0-9áéíóöőúüű]+/).filter(w => w.length > 3 && !['what','where','when','which','that','this','with','from','about','near','good','best','some','spots','places','things','budapest','vienna','wien','today','route'].includes(w));
       if (words.length > 0 && matchedCats.length === 0) {
         const textHits = candidates.filter(a => words.some(w =>
           a.title.toLowerCase().includes(w) ||
@@ -3444,7 +3687,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
         }).join('\n');
         appendChatBubble(
           'assistant',
-          `Top ${contextLabel} picks for ${state.selectedDay} near ${ref.label}:\n${lines}\n(Note: I run locally in your browser without a live external LLM, so I match your question against Budapest hours, categories, and live geocoding.)`,
+          `Top ${contextLabel} picks for ${state.selectedDay} near ${ref.label}:\n${lines}\n(Note: I run locally in your browser without a live external LLM, so I match your question against ${currentCity()} hours, categories, and live geocoding.)`,
           picks.map(p => ({
             label: `+ Add ${p.title.slice(0, 18)}`,
             onClick: () => window.togglePlan(p.id)
@@ -3521,9 +3764,12 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
         .map(id => ACTIVITIES.find(a => a.id === id))
         .filter(a => a && String(a.id).startsWith('c_'));
       const payload = {
-        d: state.selectedDay,
+        // ISO date (was weekday-only, which could not tell Wed Dec 23
+        // from Wed Dec 30). Import still accepts legacy weekday codes.
+        d: state.selectedDate,
         m: state.travelMode,
         a: state.anchor,
+        anchors: state.anchors,
         p: dp,
         c: customUsed
       };
@@ -3552,13 +3798,24 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
             }
           });
         }
-        if (data.a && typeof data.a.lat === 'number' && typeof data.a.lng === 'number') {
-          state.anchor = data.a;
-        }
-        if (data.d && DAYS.includes(data.d)) {
+        if (data.d && TRIP_DATES.some(t => t.id === data.d)) {
+          state.selectedDate = data.d;
+        } else if (data.d && DAYS.includes(data.d)) {
+          // Legacy weekday-only code: first matching trip date.
           state.selectedDay = data.d;
-          document.getElementById('day-select').value = data.d;
         }
+        document.getElementById('day-select').value = state.selectedDate;
+        if (data.anchors && typeof data.anchors === 'object') {
+          ['Budapest', 'Vienna'].forEach(c => {
+            if (validAnchor(data.anchors[c])) state.anchors[c] = { ...data.anchors[c], city: c };
+          });
+        } else if (validAnchor(data.a)) {
+          // Single legacy anchor belongs to the imported day's city
+          // (falling back to its coordinates if they disagree, the
+          // imported day wins so the shared route starts at its hotel).
+          state.anchors[currentCity()] = { ...data.a, city: currentCity() };
+        }
+        syncAnchor();
         if (data.m) {
           state.travelMode = data.m;
           document.getElementById('gmaps-mode').value = data.m;
@@ -3579,6 +3836,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
         }
         saveState();
         renderAll();
+        map.setView([state.anchor.lat, state.anchor.lng], 13, { animate: true });
         switchTab('plan');
         return true;
       } catch (_) {
@@ -3588,7 +3846,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
 
     function dayNodesFor(dp, anchor) {
       // Route nodes for an arbitrary day plan (used by share text + read-only view).
-      const nodes = [{ kind: 'hotel', label: `Hotel: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng }];
+      const nodes = [{ kind: 'hotel', label: `Hotel: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng, city: inferCity(anchor), address: anchor.address }];
       let n = 1;
       const lunchId = lunchStopId(dp);
       const addSeg = (seg) => (dp.segments[seg] || []).forEach(id => {
@@ -3596,13 +3854,13 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
         if (a) nodes.push({ kind: 'stop', stopNum: n++, segment: seg, label: a.title, lat: a.lat, lng: a.lng, item: a, isLunch: id === lunchId });
       });
       addSeg('morning');
-      if (dp.lunchAnchor && !lunchId) nodes.push({ kind: 'lunch', label: `Lunch: ${dp.lunchAnchor.label}`, lat: dp.lunchAnchor.lat, lng: dp.lunchAnchor.lng });
-      if (dp.breakAfterLunch) nodes.push({ kind: 'hotel', hotelRole: 'Hotel break', label: `Hotel Break: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng });
+      if (dp.lunchAnchor && !lunchId) nodes.push({ kind: 'lunch', label: `Lunch: ${dp.lunchAnchor.label}`, lat: dp.lunchAnchor.lat, lng: dp.lunchAnchor.lng, city: inferCity(dp.lunchAnchor), address: dp.lunchAnchor.address });
+      if (dp.breakAfterLunch) nodes.push({ kind: 'hotel', hotelRole: 'Hotel break', label: `Hotel Break: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng, city: inferCity(anchor), address: anchor.address });
       addSeg('afternoon');
-      if (dp.breakBeforeDinner) nodes.push({ kind: 'hotel', hotelRole: 'Hotel break', label: `Hotel Break: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng });
-      if (dp.dinnerAnchor) nodes.push({ kind: 'dinner', label: `Dinner: ${dp.dinnerAnchor.label}`, lat: dp.dinnerAnchor.lat, lng: dp.dinnerAnchor.lng });
+      if (dp.breakBeforeDinner) nodes.push({ kind: 'hotel', hotelRole: 'Hotel break', label: `Hotel Break: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng, city: inferCity(anchor), address: anchor.address });
+      if (dp.dinnerAnchor) nodes.push({ kind: 'dinner', label: `Dinner: ${dp.dinnerAnchor.label}`, lat: dp.dinnerAnchor.lat, lng: dp.dinnerAnchor.lng, city: inferCity(dp.dinnerAnchor), address: dp.dinnerAnchor.address });
       addSeg('evening');
-      if (dp.returnToHotel && nodes.length > 1) nodes.push({ kind: 'hotel', label: `Return to Hotel: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng });
+      if (dp.returnToHotel && nodes.length > 1) nodes.push({ kind: 'hotel', label: `Return to Hotel: ${anchor.label}`, lat: anchor.lat, lng: anchor.lng, city: inferCity(anchor), address: anchor.address });
       return nodes;
     }
 
@@ -3610,7 +3868,8 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       const td = getTripDateObj(dateId);
       const dow = td.dow;
       const nodes = dayNodesFor(dp, anchor);
-      const lines = [`${tripDayLabel(dateId)} — ${td.full}: ${td.note}`, `Hotel: ${anchor.label}`, ''];
+      const lines = [`${tripDayLabel(dateId)} — ${td.full} · ${td.city}: ${td.note}`, `Hotel: ${anchor.label}`, ''];
+      if (dateId === '2026-12-30') lines.push('Depart Vienna 6:50 AM flight — airport taxi ~4:45–5:00 AM.', '');
       let lastSeg = null;
       const segNames = { morning: 'MORNING', afternoon: 'AFTERNOON', evening: 'EVENING' };
       nodes.forEach((node, idx) => {
@@ -3667,9 +3926,10 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
         if (at < 0) return null;
         const [lat, lng] = v.slice(at + 1).split(',').map(Number);
         if (!isFinite(lat) || !isFinite(lng)) return null;
-        return { label: decodeURIComponent(v.slice(0, at)), lat, lng };
+        const label = decodeURIComponent(v.slice(0, at));
+        return { label, lat, lng, city: inferCity({ label, lat, lng }) };
       };
-      const hotel = meal(params.hotel) || { ...DEFAULT_ANCHOR };
+      const hotel = meal(params.hotel) || { ...DEFAULT_ANCHORS[cityForDate(params.d)] };
       return {
         dateId: params.d,
         anchor: hotel,
@@ -3685,8 +3945,8 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
     function renderDayView(view) {
       const td = getTripDateObj(view.dateId);
       const nodes = dayNodesFor(view.dp, view.anchor);
-      document.getElementById('day-view-title').textContent = `${tripDayLabel(view.dateId)} — ${td.full}`;
-      document.getElementById('day-view-sub').textContent = `${td.note} · Hotel: ${view.anchor.label}`;
+      document.getElementById('day-view-title').textContent = `${tripDayLabel(view.dateId)} — ${td.full} · ${td.city}`;
+      document.getElementById('day-view-sub').textContent = `${td.city} · ${td.note} · Hotel: ${view.anchor.label}`;
       document.getElementById('day-view-maps').href = gmapsFullRouteUrl(nodes);
       let html = '', lastSeg = null;
       const segNames = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' };

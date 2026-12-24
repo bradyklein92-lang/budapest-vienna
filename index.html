@@ -1018,7 +1018,9 @@
 
     // Bump when the seeded plan changes so existing devices merge the new
     // stops in once (see mergeSeededPlan) instead of only fresh loads seeing them.
-    const PLAN_SEED_VERSION = 4;
+    // v5: one-time canonical reorder of seeded stops (undoes an accidental
+    // Optimize scramble on Dec 26 in saved/cloud state).
+    const PLAN_SEED_VERSION = 5;
 
     function seedGraceTripDays() {
       const d = {};
@@ -1042,7 +1044,12 @@
 
     // Merge seeded stops/anchors into existing saved or cloud state without
     // wiping user edits: only adds ids not already planned that day, and only
-    // fills anchors that are missing. Returns true if anything changed.
+    // fills anchors that are missing. Seeded stops present that day are also
+    // restored to their seeded segment + position (one-time, on version
+    // upgrade only — this merge does not run again once the version is
+    // marked applied, so later intentional reordering sticks). User-added
+    // non-seed stops keep their current segment and relative order, after
+    // the seeded stops in that segment. Returns true if anything changed.
     function mergeSeededPlan() {
       const seed = seedGraceTripDays();
       let changed = false;
@@ -1064,6 +1071,17 @@
             }
           });
         });
+        // Canonical reorder: seeded ids back to seeded segment + order
+        // (also dedupes a seeded id appearing in more than one segment).
+        const seededIds = new Set(['morning', 'afternoon', 'evening'].flatMap(k => src.segments[k]));
+        if (seededIds.size) {
+          const before = JSON.stringify(dst.segments);
+          ['morning', 'afternoon', 'evening'].forEach(k => {
+            const userStops = dst.segments[k].filter(id => !seededIds.has(id));
+            dst.segments[k] = [...src.segments[k], ...userStops];
+          });
+          if (JSON.stringify(dst.segments) !== before) changed = true;
+        }
       });
       return changed;
     }

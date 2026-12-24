@@ -919,7 +919,7 @@
       '1':  { '2026-12-24': 'Closed', '2026-12-25': 'Closed', '2026-12-26': '1:15–5 PM', '2026-12-27': '1:15–5 PM' },
       '3':  { '2026-12-24': 'Closed', '2026-12-25': 'Closed' },
       '4':  { '2026-12-24': 'Closed', '2026-12-25': 'Closed', '2026-12-26': '9 AM–7 PM (Gauguin only)', '2026-12-27': '9 AM–7 PM (Gauguin only)' },
-      '5':  { '2026-12-24': 'Closed (no tours)', '2026-12-25': 'Closed (no tours)', '2026-12-26': 'Closed (no tours)' },
+      '5':  { '2026-12-24': 'Exterior walk (no tours)', '2026-12-25': 'Exterior walk (no tours)', '2026-12-26': 'Exterior walk (no tours)' },
       '7a': { '2026-12-24': '8 AM–1 PM', '2026-12-25': '10 AM–8 PM', '2026-12-26': '10 AM–8 PM' },
       '7b': { '2026-12-24': '6 AM–1 PM', '2026-12-25': '10 AM–8 PM', '2026-12-26': '10 AM–8 PM' },
       '8':  { '2026-12-24': 'Closed', '2026-12-25': 'Closed', '2026-12-26': 'Closed' },
@@ -1018,7 +1018,7 @@
 
     // Bump when the seeded plan changes so existing devices merge the new
     // stops in once (see mergeSeededPlan) instead of only fresh loads seeing them.
-    const PLAN_SEED_VERSION = 3;
+    const PLAN_SEED_VERSION = 4;
 
     function seedGraceTripDays() {
       const d = {};
@@ -1032,7 +1032,7 @@
       // Christmas holiday hours. Closed sights are exterior/grounds walks.
       d['2026-12-24'].segments.evening = ['59', '54']; // Chain Bridge, Várkert Bazár before Déryné
       d['2026-12-25'].segments.morning = ['7a', '13', '10']; // Széchenyi, City Park, Heroes' Square
-      d['2026-12-25'].segments.afternoon = ['49', 'b_bazilika_market', '9', 'b_gerbeaud']; // Opera tour, Advent Bazilika + light show, Gerbeaud
+      d['2026-12-25'].segments.afternoon = ['49', '5', 'b_bazilika_market', '9', 'b_gerbeaud']; // Opera tour, Parliament exterior walk, Advent Bazilika + 5:30 PM light show, Gerbeaud
       d['2026-12-25'].segments.evening = ['11']; // Dohány Synagogue exterior after Dobrumba
       d['2026-12-26'].segments.morning = ['40', '2', '3']; // Funicular, Fisherman's Bastion, National Gallery
       d['2026-12-26'].segments.afternoon = ['b_hospital', '1', '59', 'b_belvarosi', 'b_vorosmarty_market', '4']; // Hospital in the Rock, Matthias Church, Chain Bridge, Belvárosi lunch, Vörösmarty market, Fine Arts (Gauguin)

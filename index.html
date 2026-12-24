@@ -144,15 +144,52 @@
       .leaflet-popup-content { margin: 12px 14px; }
       .leaflet-container .leaflet-control-attribution { font-size: 9px; }
     }
+
+    /* ---- Modern polish + left navigation (Dec 23) ---- */
+    :root { --accent:#b45309; --accent-strong:#92400e; --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --radius:14px; }
+    body { background:#f6f7f9; color:var(--ink); }
+    header.app-header { position:sticky; top:0; z-index:800; background:rgba(255,255,255,.96); backdrop-filter:blur(10px); }
+    #nav-toggle-btn { width:44px; height:44px; }
+    #nav-overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:900; opacity:0; pointer-events:none; transition:opacity .2s ease; }
+    #nav-overlay.open { opacity:1; pointer-events:auto; }
+    #left-nav { position:fixed; top:0; left:0; bottom:0; width:min(320px,88vw); z-index:950; background:#fff;
+      box-shadow:8px 0 32px rgba(15,23,42,.18); transform:translateX(-105%); transition:transform .22s ease;
+      overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:18px; }
+    #left-nav.open { transform:translateX(0); }
+    #left-nav h2 { font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#64748b; margin:0 0 8px; }
+    #left-nav .nav-stack { display:flex; flex-direction:column; gap:8px; align-items:stretch; }
+    #left-nav .nav-stack > button, #left-nav .nav-stack > a { width:100%; justify-content:flex-start; min-height:44px; padding:10px 12px; font-size:13px; border-radius:10px; }
+    #left-nav #hotel-controls { flex-direction:column; align-items:stretch; }
+    #left-nav #hotel-controls .relative { max-width:none; min-width:0; }
+    .nav-link-btn { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:10px 12px; border-radius:10px;
+      font-size:13px; font-weight:600; color:var(--ink); background:#f8fafc; border:1px solid var(--line); text-align:left; }
+    .nav-link-btn:hover { background:#fff7ed; border-color:#fed7aa; }
+    /* clearer hierarchy / contrast */
+    #plan-day-title { font-size:20px; letter-spacing:-.01em; }
+    #plan-summary, #tab-helper { color:var(--muted); }
+    #gmaps-full-route-btn { background:#047857; min-height:44px; border-radius:12px; font-size:13px; }
+    #gmaps-full-route-btn:hover { background:#065f46; }
+    #copy-day-text-btn, #copy-day-link-btn { min-height:44px; border-radius:12px; }
+    #plan-list { position:relative; }
+    #plan-list > div { border-radius:var(--radius); }
+    #activity-list > div { border-radius:var(--radius); box-shadow:0 1px 3px rgba(15,23,42,.06); }
+    #trip-date-strip button { min-height:52px; border-radius:12px; }
+    #tab-plan, #tab-explore, #tab-chat { min-height:44px; border-radius:10px; }
+    @media (max-width:640px) { button, select, input:not([type='checkbox']):not([type='radio']) { min-height:44px; } }
+    @media (prefers-reduced-motion: reduce) { #left-nav, #nav-overlay { transition:none; } }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
 
   <!-- Top Bar -->
-  <header class="bg-white border-b border-slate-200 px-4 py-3 shadow-sm z-20">
+  <header class="app-header border-b border-slate-200 px-4 py-2 shadow-sm">
     <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
+          <button id="nav-toggle-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="left-nav"
+                  class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-100 shrink-0">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
           <div class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-sm shrink-0">
             <i data-lucide="compass" class="w-5 h-5"></i>
           </div>
@@ -161,13 +198,34 @@
             <p class="text-xs text-slate-500">Dec 23–30 · Pick a day, add places, see your route</p>
           </div>
         </div>
-        <a href="https://www.offbeatbudapest.com/budapest-city-guide/best-things-to-do/" target="_blank" rel="noopener noreferrer"
-           class="lg:hidden text-xs font-medium text-amber-700 hover:text-amber-800 underline shrink-0">Source Guide</a>
       </div>
 
-      <!-- Main actions, with occasional hotel settings tucked away -->
-      <div class="flex flex-wrap items-center gap-2 flex-1 lg:max-w-2xl lg:justify-end">
-        <button id="toggle-hotel-controls-btn" type="button" aria-expanded="false" aria-controls="hotel-controls"
+    </div>
+  </header>
+
+
+  <!-- Collapsible left navigation: secondary settings live here -->
+  <div id="nav-overlay" hidden></div>
+  <nav id="left-nav" aria-label="Trip settings and navigation" aria-hidden="true" inert>
+    <div class="flex items-center justify-between">
+      <div class="font-extrabold text-slate-900">Menu</div>
+      <button id="nav-close-btn" type="button" aria-label="Close menu" class="w-11 h-11 inline-flex items-center justify-center rounded-xl border border-slate-200 hover:bg-slate-100">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <section>
+      <h2>Go to</h2>
+      <div class="nav-stack">
+        <button type="button" class="nav-link-btn" data-nav-tab="plan">📅 Day plan</button>
+        <button type="button" class="nav-link-btn" data-nav-tab="explore">📍 Places</button>
+        <button type="button" class="nav-link-btn" data-nav-tab="chat">✨ Ask AI</button>
+        <button type="button" class="nav-link-btn" id="nav-share-btn">↗ Share / import itinerary</button>
+      </div>
+    </section>
+    <section>
+      <h2>Trip settings</h2>
+      <div class="nav-stack">
+<button id="toggle-hotel-controls-btn" type="button" aria-expanded="false" aria-controls="hotel-controls"
                 class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-white text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-100 transition">
           <i data-lucide="hotel" class="w-3.5 h-3.5 text-amber-600"></i>
           <span>Change hotel</span>
@@ -221,13 +279,33 @@
         </button>
 
         <a href="https://www.offbeatbudapest.com/budapest-city-guide/best-things-to-do/" target="_blank" rel="noopener noreferrer"
-           class="hidden xl:inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-amber-700 ml-1">
+           class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-amber-700 ml-1">
           <span>Offbeat</span>
           <i data-lucide="external-link" class="w-3 h-3"></i>
         </a>
       </div>
-    </div>
-  </header>
+    </section>
+    <section>
+      <h2>Display &amp; travel</h2>
+      <div class="nav-stack">
+        <label class="flex items-center gap-2 cursor-pointer select-none font-medium text-slate-700 text-[13px] min-h-[44px] px-3 rounded-[10px] bg-slate-50 border border-slate-200">
+                <input id="hide-closed-chk" type="checkbox" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                <span>Hide closed places</span>
+              </label>
+        <label class="block text-[13px] font-medium text-slate-700">Travel mode
+          <select id="gmaps-mode" aria-label="Travel & Optimize Mode"
+                    class="w-full text-[13px] bg-white border border-slate-300 rounded-[10px] px-3 py-2 font-medium text-slate-800">
+              <option value="auto">Walk + Transit</option>
+              <option value="auto_uber">Walk + Uber/Car</option>
+              <option value="walking">Walk Only</option>
+              <option value="transit">Transit Only</option>
+              <option value="driving">Uber / Car Only</option>
+            </select>
+        </label>
+      </div>
+    </section>
+    <p class="text-[11px] leading-relaxed text-slate-500">Day plan, timeline and sharing stay on the main screen. Everything here is occasional setup.</p>
+  </nav>
 
   <!-- Active Pick-Mode Banner -->
   <div id="pick-banner" class="hidden bg-amber-500 text-white text-xs font-medium text-center py-1.5 px-4">
@@ -280,10 +358,6 @@
                 <option value="2026-12-29">Dec 29</option>
                 <option value="2026-12-30">Dec 30</option>
               </select>
-              <label class="inline-flex items-center gap-1 cursor-pointer select-none font-medium text-slate-600">
-                <input id="hide-closed-chk" type="checkbox" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
-                <span>Hide closed places</span>
-              </label>
             </div>
           </div>
           <div id="trip-date-strip" class="flex gap-1 overflow-x-auto scrollbar-thin pb-0.5"></div>
@@ -396,14 +470,6 @@
               <span>Open route in Google Maps</span>
               <i data-lucide="external-link" class="w-3 h-3"></i>
             </a>
-            <select id="gmaps-mode" aria-label="Travel & Optimize Mode"
-                    class="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-medium text-slate-700 focus:outline-none">
-              <option value="auto">Walk + Transit</option>
-              <option value="auto_uber">Walk + Uber/Car</option>
-              <option value="walking">Walk Only</option>
-              <option value="transit">Transit Only</option>
-              <option value="driving">Uber / Car Only</option>
-            </select>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <button id="copy-day-text-btn" type="button" class="py-2 px-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">Copy itinerary text</button>
@@ -3686,6 +3752,49 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       const sharedView = parseDayViewHash(window.location.hash);
       if (sharedView) renderDayView(sharedView);
     }
-  </script>
+  
+    // ---- Left navigation drawer ----
+    (function initLeftNav() {
+      const nav = document.getElementById('left-nav');
+      const overlay = document.getElementById('nav-overlay');
+      const toggle = document.getElementById('nav-toggle-btn');
+      const closeBtn = document.getElementById('nav-close-btn');
+      if (!nav || !toggle) return;
+      let lastFocus = null;
+      function setNav(open, focusClose) {
+        nav.classList.toggle('open', open);
+        overlay.classList.toggle('open', open);
+        overlay.hidden = !open;
+        nav.setAttribute('aria-hidden', String(!open));
+        if (open) nav.removeAttribute('inert'); else nav.setAttribute('inert', '');
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        try { localStorage.setItem('obp_nav_open', open ? '1' : '0'); } catch (e) {}
+        if (open && focusClose) { lastFocus = document.activeElement; closeBtn.focus(); }
+        if (!open && lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+      window.setLeftNav = setNav;
+      toggle.addEventListener('click', () => setNav(!nav.classList.contains('open'), true));
+      closeBtn.addEventListener('click', () => setNav(false));
+      overlay.addEventListener('click', () => setNav(false));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) setNav(false); });
+      nav.querySelectorAll('[data-nav-tab]').forEach(btn => btn.addEventListener('click', () => {
+        if (window.switchTab) window.switchTab(btn.dataset.navTab);
+        setNav(false);
+      }));
+      const shareBtn = document.getElementById('nav-share-btn');
+      if (shareBtn) shareBtn.addEventListener('click', () => {
+        setNav(false);
+        const target = document.getElementById('share-plan-btn');
+        if (target) target.click();
+      });
+      // Picking a hotel on the map needs the map visible: close drawer first.
+      ['pick-map-btn','gps-btn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', () => setNav(false), true);
+      });
+      try { if (localStorage.getItem('obp_nav_open') === '1' && window.innerWidth >= 1024) setNav(true, false); } catch (e) {}
+    })();
+</script>
 </body>
 </html>

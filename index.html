@@ -48,12 +48,12 @@
       width: 28px;
       height: 28px;
       border-radius: 9999px;
-      background: #0d9488;
+      background: #c2410c;
       color: #ffffff;
       border: 2.5px solid #ffffff;
       font-size: 11px;
       font-weight: 700;
-      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.45);
+      box-shadow: 0 2px 8px rgba(194, 65, 12, 0.45);
     }
     .plan-stop-pin {
       display: flex;
@@ -177,6 +177,16 @@
     #tab-plan, #tab-explore, #tab-chat { min-height:44px; border-radius:10px; }
     @media (max-width:640px) { button, select, input:not([type='checkbox']):not([type='radio']) { min-height:44px; } }
     @media (prefers-reduced-motion: reduce) { #left-nav, #nav-overlay { transition:none; } }
+    /* ---- Stop kind color-coding: food vs sights (Dec 23) ---- */
+    .kind-food    { background:#fff7ed !important; border:1px solid #fed7aa !important; border-left:5px solid #c2410c !important; }
+    .kind-drinks  { background:#fdf2f8 !important; border:1px solid #fbcfe8 !important; border-left:5px solid #be185d !important; }
+    .kind-outdoors{ background:#f0f9ff !important; border:1px solid #bae6fd !important; border-left:5px solid #0369a1 !important; }
+    .kind-sight   { background:#ffffff !important; border:1px solid #e2e8f0 !important; border-left:5px solid #b45309 !important; }
+    .kind-badge { display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border-radius:9999px;
+      font-size:10px; font-weight:700; color:#fff; line-height:1.5; white-space:nowrap; }
+    .kind-badge-food { background:#9a3412; } .kind-badge-drinks { background:#9d174d; }
+    .kind-badge-outdoors { background:#075985; } .kind-badge-sight { background:#475569; }
+    .kind-legend { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11px; font-weight:600; color:#334155; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
@@ -444,6 +454,7 @@
             <div class="min-w-0">
               <div id="plan-day-title" class="text-base font-extrabold text-slate-900 leading-tight">Your day</div>
               <div id="plan-summary" class="text-xs text-slate-500 mt-0.5">0 stops · 0.0 km · 0 min</div>
+              <div class="kind-legend mt-1" aria-label="Stop color legend"><span>🍽 Food &amp; markets</span><span>🍸 Bars</span><span>💧 Baths &amp; outdoors</span><span>🏛 Sights</span></div>
             </div>
             <div class="flex items-center gap-1">
               <button id="optimize-plan-btn" type="button" title="Put your places in a sensible order, keeping meals in place"
@@ -630,6 +641,7 @@
         <div>
           <div id="day-view-title" class="text-xl font-extrabold text-slate-900 leading-tight">Day plan</div>
           <div id="day-view-sub" class="text-sm text-slate-500 mt-0.5"></div>
+          <div class="kind-legend mt-1"><span>🍽 Food &amp; markets</span><span>🍸 Bars</span><span>💧 Baths &amp; outdoors</span><span>🏛 Sights</span></div>
         </div>
         <button id="day-view-close" type="button" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold shrink-0">Open planner</button>
       </div>
@@ -847,6 +859,39 @@
       'Transit & Quirky':     { color: '#ea580c', short: 'Transit/Quirky' }
     };
 
+    // Four stop kinds for itinerary color-coding. Markets count as food;
+    // cafés count as food (☕), ruin bars / nightlife as drinks (🍸).
+    const STOP_KINDS = {
+      food:     { emoji: '🍽', label: 'Food',     pin: '#c2410c' },
+      drinks:   { emoji: '🍸', label: 'Bar',      pin: '#be185d' },
+      outdoors: { emoji: '💧', label: 'Outdoors', pin: '#0369a1' },
+      sight:    { emoji: '🏛', label: 'Sight',    pin: '#475569' }
+    };
+    const BAR_IDS = new Set(['37', '66', 'b_csendes']);
+    function stopKind(item, node) {
+      if (node && (node.kind === 'lunch' || node.kind === 'dinner' || node.isLunch))
+        return { key: 'food', ...STOP_KINDS.food, label: node.kind === 'dinner' ? 'Dinner' : 'Lunch' };
+      if (!item) return { key: 'sight', ...STOP_KINDS.sight };
+      if (item.category === 'Food & Markets') {
+        const isMarket = /market/i.test(item.title);
+        return { key: 'food', ...STOP_KINDS.food, emoji: isMarket ? '🧺' : '🍽', label: isMarket ? 'Market' : 'Food' };
+      }
+      if (item.category === 'Cafés & Bars') {
+        if (BAR_IDS.has(item.id) || /ruin bar/i.test(item.title))
+          return { key: 'drinks', ...STOP_KINDS.drinks };
+        return { key: 'food', ...STOP_KINDS.food, emoji: '☕', label: 'Café' };
+      }
+      if (item.category === 'Baths & Outdoors') {
+        const isBath = /bath|thermal/i.test(item.title);
+        return { key: 'outdoors', ...STOP_KINDS.outdoors, emoji: isBath ? '💧' : '🌳', label: isBath ? 'Bath' : 'Outdoors' };
+      }
+      return { key: 'sight', ...STOP_KINDS.sight };
+    }
+    function kindBadge(item, node) {
+      const k = stopKind(item, node);
+      return `<span class="kind-badge kind-badge-${k.key}">${k.emoji} ${k.label}</span>`;
+    }
+
     const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const ALL_24H = { Mon: 'Open 24h', Tue: 'Open 24h', Wed: 'Open 24h', Thu: 'Open 24h', Fri: 'Open 24h', Sat: 'Open 24h', Sun: 'Open 24h' };
     const daily = (str) => ({ Mon: str, Tue: str, Wed: str, Thu: str, Fri: str, Sat: str, Sun: str });
@@ -953,7 +998,8 @@
       'b_memento': { '2026-12-24': '10 AM–4 PM', '2026-12-25': '10 AM–4 PM', '2026-12-26': '10 AM–4 PM' },
       'b_bazilika_market': { '2026-12-24': '11 AM–3 PM', '2026-12-25': '11 AM–8 PM', '2026-12-26': '11 AM–8 PM' },
       'b_vorosmarty_market': { '2026-12-24': '10 AM–2 PM', '2026-12-25': '11 AM–6 PM', '2026-12-26': '11 AM–6 PM' },
-      'b_belvarosi': { '2026-12-24': 'Holiday hours unconfirmed', '2026-12-25': 'Holiday hours unconfirmed', '2026-12-26': '12–10 PM (holiday unconfirmed)' }
+      'b_belvarosi': { '2026-12-24': 'Holiday hours unconfirmed', '2026-12-25': 'Holiday hours unconfirmed', '2026-12-26': '12–10 PM (holiday unconfirmed)' },
+      'b_csendes': { '2026-12-24': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)', '2026-12-25': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)', '2026-12-26': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)' }
     };
 
     const BUDAPEST_HUBS = [
@@ -1020,14 +1066,17 @@
     // stops in once (see mergeSeededPlan) instead of only fresh loads seeing them.
     // v5: one-time canonical reorder of seeded stops (undoes an accidental
     // Optimize scramble on Dec 26 in saved/cloud state).
-    const PLAN_SEED_VERSION = 5;
+    // v6: Csendes Létterem seeded into Dec 25 evening after Dohány (id 11).
+    // v7: Dec 25 dinner swapped Dobrumba (closed Christmas) -> Mazel Tov,
+    //     request pending; merge replaces a Dobrumba anchor once.
+    const PLAN_SEED_VERSION = 7;
 
     function seedGraceTripDays() {
       const d = {};
       TRIP_DATES.forEach(t => { d[t.id] = emptyDayPlan(); });
       // Pre-loaded from Grace's "Eastern Euro Trip 2026" Google Sheet
       d['2026-12-24'].dinnerAnchor = { label: 'Déryné (8:00 PM)', lat: 47.497275, lng: 19.031564 };
-      d['2026-12-25'].dinnerAnchor = { label: 'Dobrumba (7:30 PM)', lat: 47.501006, lng: 19.065124 };
+      d['2026-12-25'].dinnerAnchor = { label: 'Mazel Tov (7:30 PM — request pending)', lat: 47.500255, lng: 19.065538 };
       d['2026-12-26'].dinnerAnchor = { label: 'Szaletly (7:45 PM)', lat: 47.51052, lng: 19.09129 };
       d['2026-12-26'].lunchAnchor = { label: 'Belvárosi Disznótoros (~2:30 PM)', lat: 47.4985, lng: 19.0555 };
       // Approved day plan (Dec 23, 2026), built around the anchors above and
@@ -1035,7 +1084,7 @@
       d['2026-12-24'].segments.evening = ['59', '54']; // Chain Bridge, Várkert Bazár before Déryné
       d['2026-12-25'].segments.morning = ['7a', '13', '10']; // Széchenyi, City Park, Heroes' Square
       d['2026-12-25'].segments.afternoon = ['49', '5', 'b_bazilika_market', '9', 'b_gerbeaud']; // Opera tour, Parliament exterior walk, Advent Bazilika + 5:30 PM light show, Gerbeaud
-      d['2026-12-25'].segments.evening = ['11']; // Dohány Synagogue exterior after Dobrumba
+      d['2026-12-25'].segments.evening = ['11', 'b_csendes']; // Dohány Synagogue exterior after Mazel Tov, then Csendes Létterem (Christmas opening unconfirmed)
       d['2026-12-26'].segments.morning = ['40', '2', '3']; // Funicular, Fisherman's Bastion, National Gallery
       d['2026-12-26'].segments.afternoon = ['b_hospital', '1', '59', 'b_belvarosi', 'b_vorosmarty_market', '4']; // Hospital in the Rock, Matthias Church, Chain Bridge, Belvárosi lunch, Vörösmarty market, Fine Arts (Gauguin)
       d['2026-12-26'].segments.evening = ['63']; // City Park Ice Rink before Szaletly
@@ -1058,6 +1107,12 @@
         const dst = state.days[t.id], src = seed[t.id];
         if (!dst.lunchAnchor && src.lunchAnchor) { dst.lunchAnchor = src.lunchAnchor; changed = true; }
         if (!dst.dinnerAnchor && src.dinnerAnchor) { dst.dinnerAnchor = src.dinnerAnchor; changed = true; }
+        // v7 one-time swap: Dobrumba is closed Christmas Day, so a saved
+        // Dobrumba Dec 25 dinner becomes Mazel Tov. A user-set different
+        // dinner is left alone.
+        if (t.id === '2026-12-25' && dst.dinnerAnchor && /dobrumba/i.test(dst.dinnerAnchor.label || '')) {
+          dst.dinnerAnchor = src.dinnerAnchor; changed = true;
+        }
         const planned = new Set([...dst.segments.morning, ...dst.segments.afternoon, ...dst.segments.evening]);
         ['morning', 'afternoon', 'evening'].forEach(k => {
           src.segments[k].forEach((id, i) => {
@@ -1715,7 +1770,7 @@
         const icon = isPlan
           ? L.divIcon({
               className: '',
-              html: `<div class="plan-stop-pin">${stopNum}</div>`,
+              html: `<div class="plan-stop-pin" style="background:${stopKind(a).pin}">${stopNum}</div>`,
               iconSize: [28, 28],
               iconAnchor: [14, 14]
             })
@@ -1755,7 +1810,7 @@
             const pWithDist = { ...n.item, distKm: haversineKm(state.anchor.lat, state.anchor.lng, n.item.lat, n.item.lng) };
             const icon = L.divIcon({
               className: '',
-              html: `<div class="plan-stop-pin">${n.stopNum}</div>`,
+              html: `<div class="plan-stop-pin" style="background:${stopKind(n.item, n).pin}">${n.stopNum}</div>`,
               iconSize: [28, 28],
               iconAnchor: [14, 14]
             });
@@ -1800,7 +1855,7 @@
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${cat.color}">#${a.num}</span>
-                <span class="text-[11px] font-medium text-slate-500">${escapeHtml(cat.short)}</span>
+                ${kindBadge(a)}<span class="text-[11px] font-medium text-slate-500">${escapeHtml(cat.short)}</span>
                 <span class="text-slate-300">&middot;</span>
                 <span class="text-[11px] text-slate-500 truncate max-w-[130px]">${escapeHtml(a.neighborhood)}</span>
               </div>
@@ -1924,15 +1979,15 @@
           } else if (node.kind === 'lunch' || node.kind === 'dinner') {
             const isLunch = node.kind === 'lunch';
             html += `
-              <div class="flex items-center justify-between gap-2 px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs">
+              <div class="kind-food flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-6 h-6 rounded-full bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center text-[11px] shrink-0">🍽</span>
+                  <span class="w-6 h-6 rounded-full bg-orange-100 border border-orange-300 flex items-center justify-center text-[11px] shrink-0">🍽</span>
                   <div class="min-w-0">
-                    <div class="font-semibold text-slate-800 truncate">${escapeHtml(node.label.replace(/^(Lunch|Dinner):\s*/, ''))}</div>
-                    <div class="text-[10px] text-slate-400">${isLunch ? 'Lunch' : 'Dinner'} reservation</div>
+                    <div class="font-semibold text-slate-900 truncate">${escapeHtml(node.label.replace(/^(Lunch|Dinner):\s*/, ''))}</div>
+                    <div class="mt-0.5">${kindBadge(null, node)} <span class="text-[10px] text-slate-500">${isLunch ? 'Lunch' : 'Dinner'} reservation</span></div>
                   </div>
                 </div>
-                <a href="${gmapsPlaceUrl(node)}" target="_blank" rel="noopener noreferrer" class="text-teal-700 hover:text-teal-900 text-[11px] font-semibold shrink-0">Maps ↗</a>
+                <a href="${gmapsPlaceUrl(node)}" target="_blank" rel="noopener noreferrer" class="text-orange-800 hover:text-orange-900 text-[11px] font-semibold shrink-0">Maps ↗</a>
               </div>
             `;
           } else if (node.kind === 'stop' && node.item) {
@@ -1943,15 +1998,16 @@
             const segIdx = segList.indexOf(item.id);
             const hasMeals = !!(dayPlan().lunchAnchor || dayPlan().dinnerAnchor);
 
+            const kind = stopKind(item, node);
             html += `
-              <div class="border border-slate-200 bg-white rounded-xl p-2.5 flex items-start justify-between gap-2 shadow-sm">
+              <div class="kind-${kind.key} rounded-xl p-2.5 flex items-start justify-between gap-2 shadow-sm">
                 <div class="flex items-start gap-2.5 min-w-0">
-                  <span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${node.stopNum}</span>
+                  <span class="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5" style="background:${kind.pin}">${node.stopNum}</span>
                   <div class="min-w-0">
                     <button type="button" onclick="window.focusActivity('${item.id}')" class="text-left font-bold text-sm text-slate-900 hover:text-amber-700 leading-snug">
                       ${escapeHtml(item.title)}
                     </button>
-                    <div class="text-[11px] text-slate-500 truncate">${node.isLunch ? '🍽 Lunch · ' : ''}${escapeHtml(item.neighborhood)} · <span style="color:${cat.color}">#${item.num}</span></div>
+                    <div class="text-[11px] text-slate-600 truncate">${kindBadge(item, node)} ${escapeHtml(item.neighborhood)} · <span style="color:${cat.color}">#${item.num}</span></div>
                     <div class="mt-0.5 flex items-center gap-2 flex-wrap">
                       <span class="text-[10px] font-semibold ${dayStat.isClosed ? 'text-rose-600' : 'text-emerald-700'}">
                         ${state.selectedDay}: ${escapeHtml(dayStat.text)}
@@ -2823,7 +2879,8 @@
       { id: 'b_memento', num: '★', title: 'Memento Park (Statue Park)', neighborhood: 'Újbuda & Gellért Hill (XI)', category: 'Museums & Art', address: 'Balatoni út / Szabadkai utca, 1223', lat: 47.42632, lng: 19.00024, hours: daily('10 AM–6 PM'), summary: 'Open-air museum of monumental Communist-era statues (Lenin, Marx, Engels, Stalin’s boots) in southern Buda.' },
       { id: 'b_bazilika_market', num: '★', title: 'Advent Bazilika Christmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Szent István tér, 1051', lat: 47.50090, lng: 19.05350, hours: { Mon: '11 AM–10 PM', Tue: '11 AM–10 PM', Wed: '11 AM–10 PM', Thu: '11 AM–10 PM', Fri: '11 AM–11 PM', Sat: '11 AM–11 PM', Sun: '11 AM–10 PM' }, hoursNote: 'Facade light show from 5:30 PM, every half hour.', summary: 'Christmas market in front of St Stephen’s Basilica with craft stalls, mulled wine, and a 3D light show projected on the facade after dark.' },
       { id: 'b_belvarosi', num: '★', title: 'Belvárosi Disznótoros', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Király utca 1/d, 1061', lat: 47.4985, lng: 19.0555, hours: { Mon: 'Hours vary', Tue: 'Hours vary', Wed: 'Hours vary', Thu: 'Hours vary', Fri: 'Hours vary', Sat: '12–10 PM', Sun: 'Hours vary' }, hoursNote: 'Dec 26 holiday opening not explicitly confirmed — check before going.', summary: 'Standing butcher counter near Deák tér: kolbász and hurka by weight with pickles and horseradish. Grace’s rec (“Sausages *** pending hours!”); Dec 26 holiday opening unconfirmed.' },
-      { id: 'b_vorosmarty_market', num: '★', title: 'Vörösmarty Classic Xmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Vörösmarty tér, 1051', lat: 47.49690, lng: 19.05100, hours: { Mon: '11 AM–9 PM', Tue: '11 AM–9 PM', Wed: '11 AM–9 PM', Thu: '11 AM–9 PM', Fri: '11 AM–10 PM', Sat: '11 AM–10 PM', Sun: '11 AM–9 PM' }, summary: 'Budapest’s oldest Christmas market on Vörösmarty Square at the end of Váci utca, with craft stalls, food, and a free children’s miniature train.' }
+      { id: 'b_vorosmarty_market', num: '★', title: 'Vörösmarty Classic Xmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Vörösmarty tér, 1051', lat: 47.49690, lng: 19.05100, hours: { Mon: '11 AM–9 PM', Tue: '11 AM–9 PM', Wed: '11 AM–9 PM', Thu: '11 AM–9 PM', Fri: '11 AM–10 PM', Sat: '11 AM–10 PM', Sun: '11 AM–9 PM' }, summary: 'Budapest’s oldest Christmas market on Vörösmarty Square at the end of Váci utca, with craft stalls, food, and a free children’s miniature train.' },
+      { id: 'b_csendes', num: '★', title: 'Csendes Létterem', neighborhood: 'Lipótváros & Belváros (V)', category: 'Cafés & Bars', address: 'Ferenczy István u. 5, 1053', lat: 47.492811, lng: 19.0603205, hours: daily('~12/2 PM–12 AM (sources conflict)'), hoursNote: 'Opening time varies by source (~12 PM vs 2 PM, to midnight); Christmas (Dec 24–26) opening unconfirmed — check before going.', summary: 'Quiet, sit-down ruin bar near Astoria in a former literary café — vintage, mismatched decor for wine and cocktails rather than a party courtyard. Christmas opening unconfirmed.' }
     ];
 
     function loadCustomPlaces() {
@@ -3550,7 +3607,8 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
         else if (node.kind === 'lunch' || node.kind === 'dinner') lines.push(`🍽 ${node.label}`);
         else if (node.kind === 'stop' && node.item) {
           const st = getDayStatus(node.item, dow, dateId);
-          lines.push(`${node.isLunch ? '🍽 Lunch: ' : ''}${node.stopNum}. ${node.item.title} — ${st.text}${st.isHoliday ? ' 🎄' : ''}`);
+          const k = stopKind(node.item, node);
+          lines.push(`${k.emoji} ${node.isLunch ? 'Lunch: ' : ''}${node.stopNum}. ${node.item.title} — ${st.text}${st.isHoliday ? ' 🎄' : ''}`);
         }
       });
       lines.push('', `Route in Google Maps: ${gmapsFullRouteUrl(nodes)}`);
@@ -3625,13 +3683,14 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
         if (node.kind === 'hotel') {
           html += `<div class="bg-slate-100 rounded-xl px-3 py-2.5 text-sm"><span class="font-bold">H</span> ${idx === 0 ? 'Start at hotel' : escapeHtml(node.hotelRole || 'Return to hotel')} — ${escapeHtml(view.anchor.label)}</div>`;
         } else if (node.kind === 'lunch' || node.kind === 'dinner') {
-          html += `<div class="bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm">🍽 <span class="font-semibold">${escapeHtml(node.label)}</span> · <a class="text-teal-700 font-semibold" target="_blank" rel="noopener noreferrer" href="${gmapsPlaceUrl(node)}">Maps ↗</a></div>`;
+          html += `<div class="kind-food rounded-xl px-3 py-2.5 text-sm">${kindBadge(null, node)} <span class="font-semibold text-slate-900">${escapeHtml(node.label)}</span> · <a class="text-orange-800 font-semibold" target="_blank" rel="noopener noreferrer" href="${gmapsPlaceUrl(node)}">Maps ↗</a></div>`;
         } else if (node.item) {
           const st = getDayStatus(node.item, td.dow, view.dateId);
-          html += `<div class="bg-white border border-slate-200 rounded-xl px-3 py-2.5 shadow-sm">
-            <div class="flex gap-2.5"><span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shrink-0">${node.stopNum}</span>
+          const kind = stopKind(node.item, node);
+          html += `<div class="kind-${kind.key} rounded-xl px-3 py-2.5 shadow-sm">
+            <div class="flex gap-2.5"><span class="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0" style="background:${kind.pin}">${node.stopNum}</span>
             <div class="min-w-0"><a class="font-bold text-slate-900" target="_blank" rel="noopener noreferrer" href="${gmapsPlaceUrl(node.item)}">${escapeHtml(node.item.title)} ↗</a>
-            <div class="text-xs text-slate-500">${escapeHtml(node.item.neighborhood)} · ${escapeHtml(node.item.address)}</div>
+            <div class="text-xs text-slate-600">${kindBadge(node.item, node)} ${escapeHtml(node.item.neighborhood)} · ${escapeHtml(node.item.address)}</div>
             <div class="text-xs font-semibold ${st.isClosed ? 'text-rose-600' : 'text-emerald-700'}">${escapeHtml(st.text)}${st.isHoliday ? ' 🎄 holiday hours' : ''}</div>
             <p class="text-xs text-slate-600 mt-1">${escapeHtml(node.item.summary)}</p></div></div></div>`;
         }

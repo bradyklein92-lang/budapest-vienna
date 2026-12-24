@@ -917,6 +917,8 @@
       if (node && (node.kind === 'lunch' || node.kind === 'dinner' || node.isLunch))
         return { key: 'food', ...STOP_KINDS.food, label: node.kind === 'dinner' ? 'Dinner' : 'Lunch' };
       if (!item) return { key: 'sight', ...STOP_KINDS.sight };
+      if (item.id === 'b_belvarosi')
+        return { key: 'food', ...STOP_KINDS.food, emoji: '🌭', label: 'Sausage snack' };
       if (item.category === 'Food & Markets') {
         const isMarket = /market/i.test(item.title);
         return { key: 'food', ...STOP_KINDS.food, emoji: isMarket ? '🧺' : '🍽', label: isMarket ? 'Market' : 'Food' };
@@ -1051,6 +1053,7 @@
       'b_bazilika_market': { '2026-12-24': '11 AM–3 PM', '2026-12-25': '11 AM–8 PM', '2026-12-26': '11 AM–8 PM' },
       'b_vorosmarty_market': { '2026-12-24': '10 AM–2 PM', '2026-12-25': '11 AM–6 PM', '2026-12-26': '11 AM–6 PM' },
       'b_belvarosi': { '2026-12-24': 'Holiday hours unconfirmed', '2026-12-25': 'Holiday hours unconfirmed', '2026-12-26': '11 AM–5 PM (holiday unconfirmed)' },
+      'b_baltazar': { '2026-12-24': '11:30 AM–11 PM (open holidays)', '2026-12-25': '11:30 AM–11 PM (open holidays)', '2026-12-26': '11:30 AM–11 PM (open holidays)' },
       'b_csendes': { '2026-12-24': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)', '2026-12-25': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)', '2026-12-26': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)' },
       // Vienna: Dec 27-29 are regular Sun-Tue days there, so weekly hours
       // apply; only O boufés' special Christmas-Sunday opening is listed.
@@ -1206,7 +1209,17 @@
     //     secured, per Brady); Belvárosi lunch moved to the open Károlyi
     //     utca 17 location (Király u. 1/d permanently closed). Devices at
     //     v9/v10 merge Dec 26-30 only.
-    const PLAN_SEED_VERSION = 11;
+    // v12: Dec 26 lunch moved up to Castle Hill — Baltazár Grill
+    //     (explicitly open holidays); Belvárosi becomes an afternoon
+    //     sausage snack (before its 5 PM Saturday close). Merge swaps
+    //     a saved Belvárosi lunch anchor to Baltazár once.
+    // v13: Hospital in the Rock restored Dec 26 morning as an
+    //     optional ~1 hr tour (skip if running late); lunch shifts
+    //     to ~1 PM, Matthias ~2:30 PM, sausage snack ~4 PM, Fine
+    //     Arts ~5 PM. Canonical reorder moves it to the morning on
+    //     existing devices; a saved Baltazár ~12:30 PM anchor from
+    //     v12 updates to ~1 PM.
+    const PLAN_SEED_VERSION = 13;
 
     // One-time removals applied by mergeSeededPlan on version upgrade:
     // stops that were seeded in an earlier version and later dropped.
@@ -1219,15 +1232,15 @@
       d['2026-12-24'].dinnerAnchor = { label: 'Déryné (8:00 PM)', lat: 47.497275, lng: 19.031564, city: 'Budapest' };
       d['2026-12-25'].dinnerAnchor = { label: 'Mazel Tov (7:30 PM — request pending)', lat: 47.500255, lng: 19.065538, city: 'Budapest' };
       d['2026-12-26'].dinnerAnchor = { label: 'Szaletly (7:45 PM)', lat: 47.51052, lng: 19.09129, city: 'Budapest' };
-      d['2026-12-26'].lunchAnchor = { label: 'Belvárosi Disznótoros, Károlyi u. (~2:30 PM)', lat: 47.491543, lng: 19.057813, city: 'Budapest', address: 'Károlyi utca 17, 1053' };
+      d['2026-12-26'].lunchAnchor = { label: 'Baltazár Grill (~1:00 PM — reserve)', lat: 47.504648, lng: 19.029208, city: 'Budapest', address: 'Országház utca 31, 1014' };
       // Approved day plan (Dec 23, 2026), built around the anchors above and
       // Christmas holiday hours. Closed sights are exterior/grounds walks.
       d['2026-12-24'].segments.evening = ['59', '54']; // Chain Bridge, Várkert Bazár before Déryné
       d['2026-12-25'].segments.morning = ['7a', '13', '10']; // Széchenyi, City Park, Heroes' Square
       d['2026-12-25'].segments.afternoon = ['49', '5', 'b_bazilika_market', '9', 'b_gerbeaud']; // Opera tour, Parliament exterior walk, Advent Bazilika + 5:30 PM light show, Gerbeaud
       d['2026-12-25'].segments.evening = ['11', 'b_csendes']; // Dohány Synagogue exterior after Mazel Tov, then Csendes Létterem (Christmas opening unconfirmed)
-      d['2026-12-26'].segments.morning = ['40', '2', '3']; // Funicular, Fisherman's Bastion, National Gallery
-      d['2026-12-26'].segments.afternoon = ['b_hospital', '1', '59', 'b_belvarosi', 'b_vorosmarty_market', '4']; // Hospital in the Rock, Matthias Church, Chain Bridge, Belvárosi lunch, Vörösmarty market, Fine Arts (Gauguin)
+      d['2026-12-26'].segments.morning = ['40', '2', '3', 'b_hospital']; // Funicular, Fisherman's Bastion, National Gallery, Hospital in the Rock (optional ~1 hr tour — skip if running late)
+      d['2026-12-26'].segments.afternoon = ['1', '59', 'b_belvarosi', 'b_vorosmarty_market', '4']; // Matthias Church ~2:30 PM (after ~1 PM Baltazár lunch), Chain Bridge, Belvárosi sausage snack ~4 PM (closes 5), Vörösmarty brief pass, Fine Arts Gauguin ~5 PM (open to 7)
       d['2026-12-26'].segments.evening = ['37']; // Szimpla Kert ruin bar after Szaletly dinner
       // Vienna (Grace's sheet): Imperial Riding School base from Dec 27.
       // Dec 27 morning stays empty for the train; lunch near arrival.
@@ -1283,12 +1296,11 @@
         if (t.id === '2026-12-25' && dst.dinnerAnchor && /dobrumba/i.test(dst.dinnerAnchor.label || '')) {
           dst.dinnerAnchor = src.dinnerAnchor; changed = true;
         }
-        // v11 one-time swap: Belvárosi Király u. 1/d is permanently
-        // closed, so a saved Dec 26 Belvárosi lunch anchor pointing at
-        // the old coordinates moves to Károlyi utca 17. A user-set
-        // different lunch is left alone.
-        if (t.id === '2026-12-26' && dst.lunchAnchor && /belv/i.test(dst.lunchAnchor.label || '') &&
-            Math.abs((dst.lunchAnchor.lat || 0) - 47.4985) < 0.001) {
+        // v12 one-time swap: Dec 26 lunch moved to Baltazár Grill on
+        // Castle Hill; Belvárosi is now an afternoon sausage snack
+        // stop, so a saved Belvárosi lunch anchor (either branch)
+        // becomes Baltazár. A user-set different lunch is left alone.
+        if (t.id === '2026-12-26' && dst.lunchAnchor && (/belv/i.test(dst.lunchAnchor.label || '') || (/baltaz/i.test(dst.lunchAnchor.label || '') && /12:30/.test(dst.lunchAnchor.label || '')))) {
           dst.lunchAnchor = src.lunchAnchor; changed = true;
         }
         // One-time removal of stops dropped from the seed (v9: Ice Rink
@@ -2241,6 +2253,7 @@
                       <span class="text-[10px] font-semibold ${dayStat.isClosed ? 'text-rose-600' : 'text-emerald-700'}">
                         ${state.selectedDay}: ${escapeHtml(dayStat.text)}
                       </span>
+                      ${item.id === 'b_hospital' && state.selectedDate === '2026-12-26' ? '<span class="text-[10px] font-semibold text-amber-700">Optional — skip if running late (~1 hr tour)</span>' : ''}
                       ${hasMeals ? `
                         <select onchange="window.moveStopToSegment('${item.id}', '${node.segment}', this.value)" aria-label="Move to time block"
                                 class="edit-only text-[10px] bg-slate-100 border border-slate-200 rounded px-1 py-0.5 text-slate-700 font-medium">
@@ -2437,7 +2450,7 @@
       '30': { slot: 'evening',   reason: 'Buzzy dinner & bar food hall (open until 11:30 PM)' },
       'b_mazeltov': { slot: 'evening', reason: 'Fairy-lit courtyard dinner & drinks' },
       'b_gerbeaud': { slot: 'morning', reason: 'Classic morning coffee & cake' },
-      'b_hospital': { slot: 'afternoon', reason: 'Afternoon guided bunker tour' },
+      'b_hospital': { slot: 'morning', reason: 'Optional ~1 hr guided bunker tour — skip if running late' },
       'b_memento':  { slot: 'afternoon', reason: 'Outdoor statue park (closes 6 PM)' },
       'v_schonbrunn': { slot: 'afternoon', reason: 'Dec 29 afternoon after the horses; timed palace entry, market to 7 PM' },
       'v_joseph_brot': { slot: 'morning', reason: 'Bakery breakfast near the hotel' },
@@ -3197,10 +3210,11 @@
     const BONUS_PLACES = [
       { id: 'b_gerbeaud', num: '★', title: 'Café Gerbeaud', neighborhood: 'Lipótváros & Belváros (V)', category: 'Cafés & Bars', address: 'Vörösmarty tér 7-8, 1051', lat: 47.4970139, lng: 19.0504167, hours: daily('9 AM–8 PM'), summary: 'Iconic 1858 Budapest confectionery on Vörösmarty Square, famous for Gerbeaud slice and grand salons.' },
       { id: 'b_mazeltov', num: '★', title: 'Mazel Tov', neighborhood: 'Jewish Quarter (VII)', category: 'Food & Markets', address: 'Akácfa utca 47, 1073', lat: 47.500255, lng: 19.065538, hours: daily('12 PM–12 AM'), summary: 'Lush, fairy-lit courtyard ruin restaurant serving Middle Eastern & Mediterranean dishes in the Jewish Quarter.' },
-      { id: 'b_hospital', num: '★', title: 'Hospital in the Rock Nuclear Bunker Museum', neighborhood: 'Castle Hill & Buda (I)', category: 'Museums & Art', address: 'Lovas út 4/c, 1012', lat: 47.500992, lng: 19.031476, hours: daily('10 AM–8 PM'), summary: 'Secret WWII subterranean hospital and Cold War nuclear bunker beneath Buda Castle (guided tours only).' },
+      { id: 'b_hospital', num: '★', title: 'Hospital in the Rock Nuclear Bunker Museum', neighborhood: 'Castle Hill & Buda (I)', category: 'Museums & Art', address: 'Lovas út 4/c, 1012', lat: 47.500992, lng: 19.031476, hours: daily('10 AM–8 PM'), hoursNote: 'Dec 26: optional — skip if running late (~1 hr guided tour).', summary: 'Secret WWII subterranean hospital and Cold War nuclear bunker beneath Buda Castle (guided tours only). Dec 26 morning: optional — skip if running late (~1 hr tour).' },
       { id: 'b_memento', num: '★', title: 'Memento Park (Statue Park)', neighborhood: 'Újbuda & Gellért Hill (XI)', category: 'Museums & Art', address: 'Balatoni út / Szabadkai utca, 1223', lat: 47.42632, lng: 19.00024, hours: daily('10 AM–6 PM'), summary: 'Open-air museum of monumental Communist-era statues (Lenin, Marx, Engels, Stalin’s boots) in southern Buda.' },
       { id: 'b_bazilika_market', num: '★', title: 'Advent Bazilika Christmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Szent István tér, 1051', lat: 47.50090, lng: 19.05350, hours: { Mon: '11 AM–10 PM', Tue: '11 AM–10 PM', Wed: '11 AM–10 PM', Thu: '11 AM–10 PM', Fri: '11 AM–11 PM', Sat: '11 AM–11 PM', Sun: '11 AM–10 PM' }, hoursNote: 'Facade light show from 5:30 PM, every half hour.', summary: 'Christmas market in front of St Stephen’s Basilica with craft stalls, mulled wine, and a 3D light show projected on the facade after dark.' },
-      { id: 'b_belvarosi', num: '★', title: 'Belvárosi Disznótoros (Károlyi u.)', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Károlyi utca 17, 1053', lat: 47.491543, lng: 19.057813, hours: { Mon: '11 AM–6 PM', Tue: '11 AM–6 PM', Wed: '11 AM–6 PM', Thu: '11 AM–6 PM', Fri: '11 AM–6 PM', Sat: '11 AM–5 PM', Sun: 'Closed' }, hoursNote: 'Károlyi utca location (Király u. 1/d permanently closed). Dec 26 holiday opening not explicitly confirmed — check before going (+36 1 267 3795).', summary: 'Standing butcher counter near Ferenciek tere: kolbász and hurka by weight with pickles and horseradish. Grace’s rec (“Sausages *** pending hours!”). Király u. branch permanently closed; this Károlyi u. 17 branch is the Dec 26 lunch. Holiday opening unconfirmed.' },
+      { id: 'b_belvarosi', num: '★', title: 'Belvárosi Disznótoros (Károlyi u.)', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Károlyi utca 17, 1053', lat: 47.491543, lng: 19.057813, hours: { Mon: '11 AM–6 PM', Tue: '11 AM–6 PM', Wed: '11 AM–6 PM', Thu: '11 AM–6 PM', Fri: '11 AM–6 PM', Sat: '11 AM–5 PM', Sun: 'Closed' }, hoursNote: 'Károlyi utca location (Király u. 1/d permanently closed). Dec 26 holiday opening not explicitly confirmed — check before going (+36 1 267 3795).', summary: 'Standing butcher counter near Ferenciek tere: kolbász and hurka by weight with pickles and horseradish. Grace’s rec (“Sausages *** pending hours!”). Király u. branch permanently closed; this Károlyi u. 17 branch is the Dec 26 ~4 PM pre-dinner sausage snack (Saturday close 5 PM). Holiday opening unconfirmed.' },
+      { id: 'b_baltazar', num: '★', title: 'Baltazár Grill', neighborhood: 'Castle Hill & Buda (I)', category: 'Food & Markets', address: 'Országház utca 31, 1014', lat: 47.504648, lng: 19.029208, hours: daily('7:30 AM–10 PM'), hoursNote: 'Open every day including holidays: breakfast 7:30–10:30 AM, lunch/dinner 11:30 AM–11 PM (venue Instagram, Dec 22, 2026). Reserve for 6–8: +36 1 300 7050.', summary: 'Boutique-hotel grill and wine bar on quiet Országház utca in the Castle District — charcoal-grilled Hungarian dishes, pricier/polished (FtFtFt). Dec 26 lunch ~1 PM after the National Gallery / optional Hospital in the Rock; explicitly open on holidays.' },
       { id: 'b_vorosmarty_market', num: '★', title: 'Vörösmarty Classic Xmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Vörösmarty tér, 1051', lat: 47.49690, lng: 19.05100, hours: { Mon: '11 AM–9 PM', Tue: '11 AM–9 PM', Wed: '11 AM–9 PM', Thu: '11 AM–9 PM', Fri: '11 AM–10 PM', Sat: '11 AM–10 PM', Sun: '11 AM–9 PM' }, summary: 'Budapest’s oldest Christmas market on Vörösmarty Square at the end of Váci utca, with craft stalls, food, and a free children’s miniature train.' },
       { id: 'b_csendes', num: '★', title: 'Csendes Létterem', neighborhood: 'Lipótváros & Belváros (V)', category: 'Cafés & Bars', address: 'Ferenczy István u. 5, 1053', lat: 47.492811, lng: 19.0603205, hours: daily('~12/2 PM–12 AM (sources conflict)'), hoursNote: 'Opening time varies by source (~12 PM vs 2 PM, to midnight); Christmas (Dec 24–26) opening unconfirmed — check before going.', summary: 'Quiet, sit-down ruin bar near Astoria in a former literary café — vintage, mismatched decor for wine and cocktails rather than a party courtyard. Christmas opening unconfirmed.' }
     ];
@@ -4012,7 +4026,7 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
         else if (node.kind === 'stop' && node.item) {
           const st = getDayStatus(node.item, dow, dateId);
           const k = stopKind(node.item, node);
-          lines.push(`${k.emoji} ${node.isLunch ? 'Lunch: ' : ''}${node.stopNum}. ${node.item.title} — ${st.text}${st.isHoliday ? ' 🎄' : ''}`);
+          lines.push(`${k.emoji} ${node.isLunch ? 'Lunch: ' : ''}${node.stopNum}. ${node.item.title} — ${st.text}${st.isHoliday ? ' 🎄' : ''}${node.item.id === 'b_hospital' && dateId === '2026-12-26' ? ' (optional — skip if running late, ~1 hr tour)' : ''}`);
         }
       });
       lines.push('', `Route in Google Maps: ${gmapsFullRouteUrl(nodes)}`);

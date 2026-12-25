@@ -225,6 +225,7 @@
     #gmaps-full-route-btn { background:#047857; min-height:44px; border-radius:12px; font-size:13px; }
     #gmaps-full-route-btn:hover { background:#065f46; }
     #copy-day-text-btn, #copy-day-link-btn { min-height:44px; border-radius:12px; }
+    .copy-md-link { min-height:32px; padding:2px 4px; font-weight:700; text-decoration:underline; text-underline-offset:2px; }
     #plan-list { position:relative; }
     #plan-list > div { border-radius:var(--radius); }
     #activity-list > div { border-radius:var(--radius); box-shadow:0 1px 3px rgba(15,23,42,.06); }
@@ -619,7 +620,7 @@
             </a>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button id="copy-day-text-btn" type="button" class="py-2 px-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">Copy itinerary text</button>
+            <button id="copy-day-text-btn" type="button" class="py-2 px-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">Copy itinerary</button>
             <button id="copy-day-link-btn" type="button" class="py-2 px-2 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 transition">Share this day</button>
           </div>
           <button id="route-card-btn" type="button" class="w-full py-2 px-3 rounded-xl text-xs font-extrabold bg-amber-600 border border-amber-700 text-white hover:bg-amber-700 transition">
@@ -628,7 +629,7 @@
           <button id="ask-ai-day-btn" type="button" class="w-full py-2 px-3 rounded-xl text-xs font-extrabold bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200 transition">
             ✨ Ask AI — open? replacement? coffee nearby?
           </button>
-          <p class="text-[11px] text-slate-500">Morning briefing: copy the text, share the route-card image, open Google Maps, or ask AI.</p>
+          <p class="text-[11px] leading-relaxed text-slate-500">Morning briefing: Copy itinerary pastes with tappable Directions links in Mail, Notes &amp; Docs (iMessage/WhatsApp may show full links instead). <button id="copy-day-md-btn" type="button" class="copy-md-link text-slate-700">Copy Markdown</button></p>
           <p id="mode-note" class="text-[11px] font-semibold text-slate-600" aria-live="polite">Just looking? Nothing you tap changes the plan.</p>
         </div>
 
@@ -810,8 +811,9 @@
       </div>
       <div class="grid grid-cols-2 gap-2 mt-4">
         <a id="day-view-maps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white text-center">Route in Google Maps</a>
-        <button id="day-view-copy" type="button" class="py-2.5 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-800">Copy itinerary text</button>
+        <button id="day-view-copy" type="button" class="py-2.5 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-800">Copy itinerary</button>
       </div>
+      <p class="text-[11px] leading-relaxed text-slate-500 mt-1.5">Pastes with tappable Directions links in Mail, Notes &amp; Docs; iMessage/WhatsApp may show full links. <button id="day-view-copy-md" type="button" class="copy-md-link text-slate-700">Copy Markdown</button></p>
       <button id="day-view-route-card" type="button" class="w-full mt-2 py-2.5 px-3 rounded-xl text-sm font-extrabold bg-amber-600 border border-amber-700 text-white hover:bg-amber-700 transition">
         🗺️ Day route card — shape of the day
       </button>
@@ -883,8 +885,8 @@
           <button id="route-card-share-btn" type="button" class="route-card-action bg-slate-900 text-white hover:bg-slate-800">Share image</button>
           <button id="route-card-download-btn" type="button" class="route-card-action bg-white border border-slate-300 text-slate-800 hover:bg-slate-100">Download PNG</button>
         </div>
-        <button id="route-card-copy-btn" type="button" class="route-card-action w-full bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200">Copy itinerary text</button>
-        <p class="text-[11px] leading-relaxed text-slate-500">Schematic, not to street scale: stops sit in their true relative positions (north up), numbered in visiting order. Pair it with the copied text for hours and directions.</p>
+        <button id="route-card-copy-btn" type="button" class="route-card-action w-full bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200">Copy itinerary</button>
+        <p class="text-[11px] leading-relaxed text-slate-500">Schematic, not to street scale: stops sit in their true relative positions (north up), numbered in visiting order. Copy itinerary pastes with tappable Directions links in Mail, Notes &amp; Docs (iMessage/WhatsApp may show full links). <button id="route-card-copy-md-btn" type="button" class="copy-md-link text-slate-700">Copy Markdown</button></p>
       </div>
     </div>
   </div>
@@ -1259,6 +1261,7 @@
       'b_vorosmarty_market': { '2026-12-24': '10 AM–2 PM', '2026-12-25': '11 AM–6 PM', '2026-12-26': '11 AM–6 PM' },
       'b_belvarosi': { '2026-12-24': 'Holiday hours unconfirmed', '2026-12-25': 'Holiday hours unconfirmed', '2026-12-26': '11 AM–5 PM (holiday unconfirmed)' },
       'b_baltazar': { '2026-12-24': '11:30 AM–11 PM (open holidays)', '2026-12-25': '11:30 AM–11 PM (open holidays)', '2026-12-26': '11:30 AM–11 PM (open holidays)' },
+      'b_renze': { '2026-12-24': 'Holiday hours unconfirmed (usually 11 AM–10 PM)', '2026-12-25': '11 AM–10 PM listed; Christmas hours unconfirmed — check', '2026-12-26': 'Holiday hours unconfirmed (usually 11 AM–10 PM)' },
       'b_csendes': { '2026-12-24': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)', '2026-12-25': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)', '2026-12-26': 'Holiday hours unconfirmed (usually ~12/2 PM–12 AM)' },
       // Vienna: Dec 27-29 are regular Sun-Tue days there, so weekly hours
       // apply; only O boufés' special Christmas-Sunday opening is listed.
@@ -1429,7 +1432,13 @@
     //     Mazel Tov or Dobrumba Dec 25 anchor once (anchor-only, so
     //     Dec 25 stop order is not re-merged); a user-set different
     //     dinner is preserved.
-    const PLAN_SEED_VERSION = 14;
+    // v15: Dec 25 lunch is RenZe Restaurant (~1:00 PM, Ráday u. 5)
+    //     per Brady (Chinese; Christmas hours unconfirmed from the
+    //     venue's own site, listed daily 11 AM–10 PM). Merge sets
+    //     the Dec 25 lunch anchor once (anchor-only, Dec 25 stop
+    //     order untouched); later edits stick because the merge
+    //     does not run again once v15 is marked applied.
+    const PLAN_SEED_VERSION = 15;
 
     // One-time removals applied by mergeSeededPlan on version upgrade:
     // stops that were seeded in an earlier version and later dropped.
@@ -1440,6 +1449,7 @@
       TRIP_DATES.forEach(t => { d[t.id] = emptyDayPlan(); });
       // Pre-loaded from Grace's "Eastern Euro Trip 2026" Google Sheet
       d['2026-12-24'].dinnerAnchor = { label: 'Déryné (8:00 PM)', lat: 47.497275, lng: 19.031564, city: 'Budapest' };
+      d['2026-12-25'].lunchAnchor = { label: 'RenZe Restaurant (~1:00 PM)', lat: 47.487998, lng: 19.062612, city: 'Budapest', address: 'Ráday utca 5, 1092' };
       d['2026-12-25'].dinnerAnchor = { label: 'Goli (8:00 PM)', lat: 47.502501, lng: 19.05328, city: 'Budapest', address: 'Arany János utca 32, 1051' };
       d['2026-12-26'].dinnerAnchor = { label: 'Szaletly (7:45 PM)', lat: 47.51052, lng: 19.09129, city: 'Budapest' };
       d['2026-12-26'].lunchAnchor = { label: 'Baltazár Grill (~1:00 PM — reserve)', lat: 47.504648, lng: 19.029208, city: 'Budapest', address: 'Országház utca 31, 1014' };
@@ -1495,15 +1505,19 @@
       const dates = previousVersion >= 9
         ? TRIP_DATES.filter(t => t.id >= '2026-12-26')
         : TRIP_DATES;
-      // v14 anchor-only swap (runs even for v9+ devices whose scoped
-      // merge skips Dec 25): Goli replaces a saved Mazel Tov/Dobrumba
-      // Christmas dinner. A user-set different dinner is left alone,
-      // and Dec 25 stops/order are untouched here.
+      // v14/v15 anchor-only swaps (run even for v9+ devices whose
+      // scoped merge skips Dec 25): Goli replaces a saved Mazel
+      // Tov/Dobrumba Christmas dinner (a user-set different dinner
+      // is left alone), and RenZe becomes the Dec 25 lunch anchor
+      // per Brady. Dec 25 stops/order are untouched here.
       if (previousVersion >= 9) {
         if (!state.days['2026-12-25']) state.days['2026-12-25'] = emptyDayPlan();
         const d25 = state.days['2026-12-25'];
         if (d25.dinnerAnchor && /(mazel\s*tov|dobrumba)/i.test(d25.dinnerAnchor.label || '')) {
           d25.dinnerAnchor = seed['2026-12-25'].dinnerAnchor; changed = true;
+        }
+        if (previousVersion < 15) {
+          d25.lunchAnchor = seed['2026-12-25'].lunchAnchor; changed = true;
         }
       }
       dates.forEach(t => {
@@ -1516,6 +1530,11 @@
         // dinner becomes Goli. A user-set different dinner is left alone.
         if (t.id === '2026-12-25' && dst.dinnerAnchor && /(mazel\s*tov|dobrumba)/i.test(dst.dinnerAnchor.label || '')) {
           dst.dinnerAnchor = src.dinnerAnchor; changed = true;
+        }
+        // v15: RenZe is the Dec 25 lunch anchor per Brady (one-time
+        // swap on upgrade; later lunch edits stick).
+        if (t.id === '2026-12-25' && previousVersion < 15) {
+          dst.lunchAnchor = src.lunchAnchor; changed = true;
         }
         // v12 one-time swap: Dec 26 lunch moved to Baltazár Grill on
         // Castle Hill; Belvárosi is now an afternoon sausage snack
@@ -3612,6 +3631,7 @@
       { id: 'b_bazilika_market', num: '★', title: 'Advent Bazilika Christmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Szent István tér, 1051', lat: 47.50090, lng: 19.05350, hours: { Mon: '11 AM–10 PM', Tue: '11 AM–10 PM', Wed: '11 AM–10 PM', Thu: '11 AM–10 PM', Fri: '11 AM–11 PM', Sat: '11 AM–11 PM', Sun: '11 AM–10 PM' }, hoursNote: 'Facade light show from 5:30 PM, every half hour.', summary: 'Christmas market in front of St Stephen’s Basilica with craft stalls, mulled wine, and a 3D light show projected on the facade after dark.' },
       { id: 'b_belvarosi', num: '★', title: 'Belvárosi Disznótoros (Károlyi u.)', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Károlyi utca 17, 1053', lat: 47.491543, lng: 19.057813, hours: { Mon: '11 AM–6 PM', Tue: '11 AM–6 PM', Wed: '11 AM–6 PM', Thu: '11 AM–6 PM', Fri: '11 AM–6 PM', Sat: '11 AM–5 PM', Sun: 'Closed' }, hoursNote: 'Károlyi utca location (Király u. 1/d permanently closed). Dec 26 holiday opening not explicitly confirmed — check before going (+36 1 267 3795).', summary: 'Standing butcher counter near Ferenciek tere: kolbász and hurka by weight with pickles and horseradish. Grace’s rec (“Sausages *** pending hours!”). Király u. branch permanently closed; this Károlyi u. 17 branch is the Dec 26 ~4 PM pre-dinner sausage snack (Saturday close 5 PM). Holiday opening unconfirmed.' },
       { id: 'b_baltazar', num: '★', title: 'Baltazár Grill', neighborhood: 'Castle Hill & Buda (I)', category: 'Food & Markets', address: 'Országház utca 31, 1014', lat: 47.504648, lng: 19.029208, hours: daily('7:30 AM–10 PM'), hoursNote: 'Open every day including holidays: breakfast 7:30–10:30 AM, lunch/dinner 11:30 AM–11 PM (venue Instagram, Dec 22, 2026). Reserve for 6–8: +36 1 300 7050.', summary: 'Boutique-hotel grill and wine bar on quiet Országház utca in the Castle District — charcoal-grilled Hungarian dishes, pricier/polished (FtFtFt). Dec 26 lunch ~1 PM after the National Gallery / optional Hospital in the Rock; explicitly open on holidays.' },
+      { id: 'b_renze', num: '★', title: 'RenZe Restaurant', neighborhood: 'Ferencváros (IX)', category: 'Food & Markets', address: 'Ráday utca 5, 1092', lat: 47.487998, lng: 19.062612, hours: daily('11 AM–10 PM'), hoursNote: 'Listed daily 11 AM–10 PM; Christmas Day hours unconfirmed from the venue’s own site — check before going (+36 70 585 5207).', summary: 'Chinese restaurant on Ráday utca near Kálvin tér — dumplings, beef noodle soup, spicy chicken. Dec 25 lunch ~1 PM after Széchenyi/City Park/Heroes’ Square, before the afternoon; Christmas opening unconfirmed, call ahead for a group table.' },
       { id: 'b_vorosmarty_market', num: '★', title: 'Vörösmarty Classic Xmas Market', neighborhood: 'Lipótváros & Belváros (V)', category: 'Food & Markets', address: 'Vörösmarty tér, 1051', lat: 47.49690, lng: 19.05100, hours: { Mon: '11 AM–9 PM', Tue: '11 AM–9 PM', Wed: '11 AM–9 PM', Thu: '11 AM–9 PM', Fri: '11 AM–10 PM', Sat: '11 AM–10 PM', Sun: '11 AM–9 PM' }, summary: 'Budapest’s oldest Christmas market on Vörösmarty Square at the end of Váci utca, with craft stalls, food, and a free children’s miniature train.' },
       { id: 'b_csendes', num: '★', title: 'Csendes Létterem', neighborhood: 'Lipótváros & Belváros (V)', category: 'Cafés & Bars', address: 'Ferenczy István u. 5, 1053', lat: 47.492811, lng: 19.0603205, hours: daily('~12/2 PM–12 AM (sources conflict)'), hoursNote: 'Opening time varies by source (~12 PM vs 2 PM, to midnight); Christmas (Dec 24–26) opening unconfirmed — check before going.', summary: 'Quiet, sit-down ruin bar near Astoria in a former literary café — vintage, mismatched decor for wine and cocktails rather than a party courtyard. Christmas opening unconfirmed.' }
     ];
@@ -4295,6 +4315,35 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       document.body.removeChild(ta);
     }
 
+    // Primary itinerary copy: one clipboard payload carrying BOTH
+    // text/html (Directions / Full route as real hyperlinks, so Mail,
+    // Notes and Docs paste cleanly) and text/plain (the familiar
+    // full-URL briefing, which is what iMessage/WhatsApp fall back to
+    // when they strip rich text). Any gap — no ClipboardItem, no
+    // clipboard.write, a rejected write — degrades to the plain copy.
+    async function copyRichItinerary(dateId, dp, anchor, okMsg) {
+      const payload = buildDayCopy(dateId, dp, anchor);
+      const richMsg = okMsg || 'Itinerary copied — Directions paste as links in Mail, Notes & Docs.';
+      if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+        try {
+          const item = new ClipboardItem({
+            'text/html': new Blob([payload.html], { type: 'text/html' }),
+            'text/plain': new Blob([payload.text], { type: 'text/plain' })
+          });
+          await navigator.clipboard.write([item]);
+          showToast(richMsg);
+          return true;
+        } catch (_) { /* fall through to plain */ }
+      }
+      copyToClipboard(payload.text, richMsg);
+      return false;
+    }
+
+    function copyMarkdownItinerary(dateId, dp, anchor) {
+      copyToClipboard(buildDayCopy(dateId, dp, anchor).markdown,
+        'Markdown itinerary copied — links as [Directions](…).');
+    }
+
     // =========================================================================
     // 7B. ONE-TAP EXTERNAL AI PROMPTS (ChatGPT / Claude deep links)
     // The app is static, so there is no model key or backend here. These
@@ -4623,76 +4672,121 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       return nodes;
     }
 
-    function buildDayText(dateId, dp, anchor) {
-      // Plain-text itinerary designed to paste cleanly into WhatsApp /
-      // iMessage: stops flush left, every detail line indented by the
-      // same 3 spaces, one blank line between blocks, URLs on their
-      // own lines, no markdown, no trailing whitespace.
+    function buildDayCopy(dateId, dp, anchor) {
+      // One itinerary, three clipboard flavors from the same traversal:
+      //  - text:     plain briefing for WhatsApp / iMessage — stops flush
+      //              left, details indented 3 spaces, full URLs on their
+      //              own lines, one blank line between blocks.
+      //  - html:     rich paste for Mail / Notes / Docs — same words,
+      //              but Directions and Full route are hyperlinks, so
+      //              no raw URLs show.
+      //  - markdown: [Directions](url) links for Markdown apps.
+      // Each block carries its three renderings side by side so the
+      // flavors can never drift apart in content or order.
       const td = getTripDateObj(dateId);
       const dow = td.dow;
       const nodes = dayNodesFor(dp, anchor);
       const IND = '   ';
-      const lines = [
-        `📍 ${tripDayLabel(dateId)} — ${td.full} · ${td.city}`,
-        td.note,
-        `🏨 Hotel: ${anchor.label}`
-      ];
-      if (dateId === '2026-12-30')
-        lines.push('', '✈️ Depart Vienna 6:50 AM flight', `${IND}Airport taxi ~4:45–5:00 AM.`);
+      const blocks = []; // { text, html, markdown } — html/markdown default to text
+      const esc = escapeHtml;
+      const mdText = (t) => String(t).replace(/([\\`*_[\]])/g, '\\$1');
+      // encodeURIComponent leaves ( ) bare, which would end a Markdown
+      // link destination early; percent-encode them there only.
+      const mdUrl = (u) => String(u).replace(/\(/g, '%28').replace(/\)/g, '%29');
+      const push = (text, html, markdown) => blocks.push({
+        text,
+        html: html == null ? esc(text) : html,
+        markdown: markdown == null ? mdText(text) : markdown
+      });
+      const detail = (text) => push(IND + text,
+        `<span style="margin-left:1.4em">${esc(text)}</span>`,
+        IND + mdText(text));
+
+      push(`📍 ${tripDayLabel(dateId)} — ${td.full} · ${td.city}`,
+        `<strong>${esc(`📍 ${tripDayLabel(dateId)} — ${td.full} · ${td.city}`)}</strong>`,
+        `**${mdText(`📍 ${tripDayLabel(dateId)} — ${td.full} · ${td.city}`)}**`);
+      push(td.note);
+      push(`🏨 Hotel: ${anchor.label}`);
+      if (dateId === '2026-12-30') {
+        push('');
+        push('✈️ Depart Vienna 6:50 AM flight');
+        detail('Airport taxi ~4:45–5:00 AM.');
+      }
       const segNames = { morning: '☀️ MORNING', afternoon: '🌤️ AFTERNOON', evening: '🌙 EVENING' };
       let lastSeg = null;
       nodes.forEach((node, idx) => {
         const seg = node.kind === 'stop' ? node.segment : node.kind === 'lunch' ? 'afternoon' : node.kind === 'dinner' ? 'evening' : null;
         if (seg && seg !== lastSeg) {
           lastSeg = seg;
-          lines.push('', segNames[seg]);
+          push('');
+          push(segNames[seg], `<strong>${esc(segNames[seg])}</strong>`, `**${segNames[seg]}**`);
         }
-        // Leg from the previous node, as its own indented block.
+        // Leg from the previous node, as its own indented block. Plain
+        // text spells the URL out; rich/Markdown hide it in the link.
         if (idx > 0) {
           const prev = nodes[idx - 1];
           const km = haversineKm(prev.lat, prev.lng, node.lat, node.lng);
           const rec = getLegRecommendation(km);
-          lines.push(
-            '',
-            `${IND}↓ ${rec.label} ${formatDist(km)} (~${rec.minutes} min)`,
-            `${IND}🧭 Directions:`,
-            `${IND}${gmapsLegUrl(prev, node, rec.mode)}`,
-            ''
-          );
+          const url = gmapsLegUrl(prev, node, rec.mode);
+          const legLabel = `↓ ${rec.label} ${formatDist(km)} (~${rec.minutes} min)`;
+          push('');
+          push(`${IND}${legLabel}\n${IND}🧭 Directions:\n${IND}${url}`,
+            `<span style="margin-left:1.4em;color:#475569">${esc(legLabel)} · 🧭 <a href="${esc(url)}">Directions</a></span>`,
+            `${IND}${mdText(legLabel)} · 🧭 [Directions](${mdUrl(url)})`);
+          push('');
         } else {
-          lines.push('');
+          push('');
         }
         if (node.kind === 'hotel') {
-          lines.push(`🏨 ${idx === 0 ? 'Start at hotel' : (node.hotelRole || 'Return to hotel')}: ${anchor.label}`);
-          if (anchor.address) lines.push(`${IND}📍 ${anchor.address}`);
+          push(`🏨 ${idx === 0 ? 'Start at hotel' : (node.hotelRole || 'Return to hotel')}: ${anchor.label}`);
+          if (anchor.address) detail(`📍 ${anchor.address}`);
         } else if (node.kind === 'lunch' || node.kind === 'dinner') {
-          lines.push(`🍽 ${node.label}`);
-          if (node.address) lines.push(`${IND}📍 ${node.address}`);
+          push(`🍽 ${node.label}`);
+          if (node.address) detail(`📍 ${node.address}`);
         } else if (node.kind === 'stop' && node.item) {
           const st = getDayStatus(node.item, dow, dateId);
           const k = stopKind(node.item, node);
-          lines.push(`${k.emoji} ${node.isLunch ? 'Lunch: ' : ''}${node.stopNum}. ${node.item.title}`);
-          lines.push(`${IND}🕘 ${st.text}${st.isHoliday ? ' 🎄 holiday hours' : ''}`);
-          if (node.item.address) lines.push(`${IND}📍 ${node.item.address}`);
+          push(`${k.emoji} ${node.isLunch ? 'Lunch: ' : ''}${node.stopNum}. ${node.item.title}`);
+          detail(`🕘 ${st.text}${st.isHoliday ? ' 🎄 holiday hours' : ''}`);
+          if (node.item.address) detail(`📍 ${node.item.address}`);
           if (node.item.id === 'b_hospital' && dateId === '2026-12-26')
-            lines.push(`${IND}⚠️ Optional — skip if running late (~1 hr tour)`);
+            detail('⚠️ Optional — skip if running late (~1 hr tour)');
         }
       });
-      lines.push(
-        '',
-        '——————————',
-        '🗺️ Full route in Google Maps:',
-        gmapsFullRouteUrl(nodes),
-        '',
-        '🍽 Food & markets · 🍸 Bars · 💧 Baths & outdoors · 🏛 Sights'
-      );
-      // Collapse any accidental double blanks and strip trailing space.
-      return lines
-        .map(l => l.replace(/\s+$/, ''))
-        .filter((l, i, a) => l !== '' || (i > 0 && a[i - 1] !== ''))
-        .join('\n')
-        .trim();
+      const fullUrl = gmapsFullRouteUrl(nodes);
+      push('');
+      push('——————————');
+      push(`🗺️ Full route in Google Maps:\n${fullUrl}`,
+        `🗺️ <a href="${esc(fullUrl)}">Full route in Google Maps</a>`,
+        `🗺️ [Full route in Google Maps](${mdUrl(fullUrl)})`);
+      push('');
+      push('🍽 Food & markets · 🍸 Bars · 💧 Baths & outdoors · 🏛 Sights');
+
+      // Collapse accidental double blanks (same rule in every flavor:
+      // a block is blank only if all three renderings are).
+      const kept = blocks.filter((b, i, a) =>
+        b.text !== '' || (i > 0 && a[i - 1].text !== ''));
+      const text = kept.map(b => b.text.replace(/\s+$/, '')).join('\n').trim();
+      const markdown = kept.map(b => b.markdown.replace(/\s+$/, '')).join('\n').trim();
+      // Rich: blank blocks become paragraph breaks; consecutive lines
+      // join with <br> so spacing matches the plain briefing.
+      const paras = [[]];
+      kept.forEach(b => {
+        if (b.text === '') paras.push([]);
+        else paras[paras.length - 1].push(b.html);
+      });
+      const html = '<div style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45;color:#0f172a">' +
+        paras.filter(p => p.length)
+          .map(p => `<p style="margin:0 0 10px">${p.join('<br>')}</p>`).join('') +
+        '</div>';
+      return { text, html, markdown };
     }
+
+    function buildDayText(dateId, dp, anchor) {
+      return buildDayCopy(dateId, dp, anchor).text;
+    }
+    // Exposed for tests, like window.__routeCard.
+    window.__copyItinerary = { build: buildDayCopy, copyRich: copyRichItinerary, copyMarkdown: copyMarkdownItinerary };
 
     function buildShareableText() {
       return buildDayText(state.selectedDate, dayPlan(), state.anchor) +
@@ -4779,7 +4873,9 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
       });
       document.getElementById('day-view-list').innerHTML = html;
       document.getElementById('day-view-copy').onclick = () =>
-        copyToClipboard(buildDayText(view.dateId, view.dp, view.anchor), 'Itinerary text copied!');
+        copyRichItinerary(view.dateId, view.dp, view.anchor);
+      document.getElementById('day-view-copy-md').onclick = () =>
+        copyMarkdownItinerary(view.dateId, view.dp, view.anchor);
       document.getElementById('day-view-ask-ai').onclick = () =>
         window.openAskAi({ dateId: view.dateId, dp: view.dp, anchor: view.anchor });
       document.getElementById('day-view-route-card').onclick = () =>
@@ -5172,11 +5268,18 @@ Valid categories: "Sights & History", "Museums & Art", "Food & Markets", "Cafés
     document.getElementById('route-card-download-btn').addEventListener('click', () => { downloadRouteCard(); });
     document.getElementById('route-card-copy-btn').addEventListener('click', () => {
       if (!routeCardContext) return;
-      copyToClipboard(buildDayText(routeCardContext.dateId, routeCardContext.dp, routeCardContext.anchor),
-        'Itinerary text copied — paste it with the route card.');
+      copyRichItinerary(routeCardContext.dateId, routeCardContext.dp, routeCardContext.anchor,
+        'Itinerary copied — paste it with the route card; Directions are links in Mail, Notes & Docs.');
+    });
+    document.getElementById('route-card-copy-md-btn').addEventListener('click', () => {
+      if (!routeCardContext) return;
+      copyMarkdownItinerary(routeCardContext.dateId, routeCardContext.dp, routeCardContext.anchor);
     });
     document.getElementById('copy-day-text-btn').addEventListener('click', () => {
-      copyToClipboard(buildDayText(state.selectedDate, dayPlan(), state.anchor), 'Itinerary text copied — paste it anywhere.');
+      copyRichItinerary(state.selectedDate, dayPlan(), state.anchor);
+    });
+    document.getElementById('copy-day-md-btn').addEventListener('click', () => {
+      copyMarkdownItinerary(state.selectedDate, dayPlan(), state.anchor);
     });
     document.getElementById('copy-day-link-btn').addEventListener('click', () => {
       const base = window.location.href.split('#')[0];

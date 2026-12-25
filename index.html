@@ -230,6 +230,55 @@
     #plan-list > div { border-radius:var(--radius); }
     #activity-list > div { border-radius:var(--radius); box-shadow:0 1px 3px rgba(15,23,42,.06); }
     #trip-date-strip button { min-height:52px; border-radius:12px; }
+    /* ---- Slidable / adjustable day tiles (Dec 25) ----
+       Horizontal snap carousel: swipe or drag, selected tile expands
+       and auto-centers, edge fade + peek + dots signal more days.
+       Size is adjustable (Compact / Comfortable, persisted). */
+    .day-tiles-size-toggle { display:inline-flex; gap:2px; padding:2px; border-radius:9999px;
+      background:#e2e8f0; }
+    .day-tiles-size-toggle button { min-height:32px; padding:4px 10px; border-radius:9999px;
+      font-size:11px; font-weight:700; color:#475569; line-height:1.2; }
+    .day-tiles-size-toggle button[aria-pressed="true"] { background:#fff; color:#0f172a;
+      box-shadow:0 1px 3px rgba(15,23,42,.18); }
+    #trip-date-strip { --day-tile-w:104px; --day-tile-h:76px;
+      scroll-snap-type:x proximity; scroll-padding-inline:16px;
+      overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch;
+      scrollbar-width:none; cursor:grab; touch-action:pan-x pan-y;
+      -webkit-mask-image:linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+              mask-image:linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+      padding:2px 16px 4px; }
+    #trip-date-strip::-webkit-scrollbar { display:none; }
+    #trip-date-strip[data-tile-size="compact"] { --day-tile-w:78px; --day-tile-h:62px; }
+    #trip-date-strip.dragging { cursor:grabbing; scroll-snap-type:none; }
+    #trip-date-strip.dragging .day-tile { pointer-events:none; }
+    .day-tile { flex:0 0 var(--day-tile-w); min-height:var(--day-tile-h);
+      scroll-snap-align:center; scroll-snap-stop:always;
+      transition:flex-basis .22s ease, transform .22s ease, box-shadow .22s ease, background .15s ease; }
+    .day-tile[aria-pressed="true"] { flex-basis:calc(var(--day-tile-w) + 20px);
+      transform:translateY(-1px); box-shadow:0 6px 16px rgba(15,23,42,.22); }
+    .day-tile:focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
+    #trip-date-strip[data-tile-size="compact"] .day-tile-date { font-size:13px; }
+    #trip-date-strip[data-tile-size="compact"] .day-tile-meta { font-size:9px; }
+    .day-tiles-dots { display:flex; justify-content:center; gap:2px; margin-top:1px; }
+    .day-tiles-dots button { width:26px; height:20px; min-height:20px; padding:0;
+      display:inline-flex; align-items:center; justify-content:center; border-radius:9999px; }
+    .day-tiles-dots button::after { content:''; width:6px; height:6px; border-radius:9999px;
+      background:#cbd5e1; transition:width .2s ease, background .2s ease; }
+    .day-tiles-dots button[aria-current="true"]::after { width:18px; background:#b45309; }
+    .day-tiles-dots button:focus-visible { outline:2px solid #f59e0b; outline-offset:1px; }
+    /* Desktop: the 460px sidebar can show every day at once — tiles share
+       the width, the selected one grows, meta trims to weekday only. */
+    @media (min-width:1024px) {
+      #trip-date-strip { overflow-x:visible; scroll-snap-type:none; cursor:default;
+        -webkit-mask-image:none; mask-image:none; padding-inline:2px; }
+      .day-tile { flex:1 1 0; min-width:0; padding-inline:4px; }
+      .day-tile[aria-pressed="true"] { flex-grow:1.6; }
+      .day-tile-meta .tile-city, .day-tile-meta .tile-stops { display:none; }
+      .day-tiles-dots { display:none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .day-tile, .day-tiles-dots button::after { transition:none; }
+    }
     #tab-plan, #tab-explore, #tab-chat { min-height:44px; border-radius:10px; }
     @media (max-width:640px) { button, select, input:not([type='checkbox']):not([type='radio']) { min-height:44px; } }
     @media (prefers-reduced-motion: reduce) { #left-nav, #nav-overlay { transition:none; } }
@@ -495,6 +544,10 @@
               <span>Choose a day</span>
             </span>
             <div class="flex items-center gap-2">
+              <div class="day-tiles-size-toggle" role="group" aria-label="Day tile size">
+                <button type="button" data-tile-size="compact" aria-pressed="false" title="Smaller day tiles — more days visible">Compact</button>
+                <button type="button" data-tile-size="comfortable" aria-pressed="true" title="Larger day tiles — swipe for more days">Comfortable</button>
+              </div>
               <select id="day-select" aria-label="Planning Day" class="hidden">
                 <option value="2026-12-23">Dec 23</option>
                 <option value="2026-12-24">Dec 24</option>
@@ -507,7 +560,10 @@
               </select>
             </div>
           </div>
-          <div id="trip-date-strip" class="flex gap-1 overflow-x-auto scrollbar-thin pb-0.5"></div>
+          <div id="trip-date-strip" data-tile-size="comfortable" role="group"
+               aria-label="Trip days — swipe or drag sideways, arrow keys move between days"
+               class="flex gap-1.5 overflow-x-auto"></div>
+          <div id="trip-date-dots" class="day-tiles-dots" aria-label="Jump to a day"></div>
         </div>
 
         <div class="flex gap-1 bg-slate-200/70 p-1 rounded-lg">
@@ -1605,6 +1661,7 @@
       activeSegment: 'morning',
       selectedDate: initialSelectedDate(),
       editMode: (() => { try { return localStorage.getItem('obp_edit_mode_v1') === '1'; } catch (_) { return false; } })(),
+      dayTileSize: (() => { try { return localStorage.getItem('obp_day_tile_size_v1') === 'compact' ? 'compact' : 'comfortable'; } catch (_) { return 'comfortable'; } })(),
       get selectedDay() { return getWeekdayKey(this.selectedDate); },
       set selectedDay(v) {
         const match = TRIP_DATES.find(t => t.id === v || t.dow === v);
@@ -3056,26 +3113,162 @@
       }
     }
 
+    // ---- Slidable / adjustable day tiles ----
+    // Pure centering math (unit-testable): scrollLeft that puts the tile
+    // in the middle of the strip, clamped to the scrollable range so the
+    // first/last days settle at the edge instead of overscrolling.
+    function dayTileCenterScrollLeft(strip, tile) {
+      if (!strip || !tile) return 0;
+      const max = Math.max(0, (strip.scrollWidth || 0) - (strip.clientWidth || 0));
+      const target = (tile.offsetLeft || 0) - ((strip.clientWidth || 0) - (tile.offsetWidth || 0)) / 2;
+      return Math.min(max, Math.max(0, Math.round(target)));
+    }
+    let lastCenteredDayKey = null;
+    function centerSelectedDayTile(force = false) {
+      const strip = document.getElementById('trip-date-strip');
+      if (!strip) return;
+      const tile = strip.querySelector(`button[data-date="${state.selectedDate}"]`);
+      if (!tile) return;
+      // Only re-center when the selection (or tile size) actually changed,
+      // so re-renders never yank the strip away from a browsing finger.
+      const key = `${state.selectedDate}|${state.dayTileSize}`;
+      if (!force && key === lastCenteredDayKey) return;
+      const firstCenter = lastCenteredDayKey === null;
+      lastCenteredDayKey = key;
+      strip.setAttribute('data-centered-date', state.selectedDate);
+      const left = dayTileCenterScrollLeft(strip, tile);
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try {
+        if (typeof strip.scrollTo === 'function') {
+          strip.scrollTo({ left, behavior: (force || firstCenter || reduceMotion) ? 'auto' : 'smooth' });
+          return;
+        }
+        throw new Error('no scrollTo');
+      } catch (_) { strip.scrollLeft = left; }
+    }
+    window.centerSelectedDayTile = centerSelectedDayTile;
+    window.dayTileCenterScrollLeft = dayTileCenterScrollLeft;
+
+    function setDayTileSize(size) {
+      state.dayTileSize = size === 'compact' ? 'compact' : 'comfortable';
+      try { localStorage.setItem('obp_day_tile_size_v1', state.dayTileSize); } catch (_) {}
+      renderTripDateStrip();
+      centerSelectedDayTile(true);
+    }
+    window.setDayTileSize = setDayTileSize;
+
+    // One-time wiring: size toggle, mouse/pen drag-to-slide, keyboard
+    // arrows. Touch uses native swipe scrolling (with scroll-snap).
+    let dayTilesWired = false;
+    function wireDayTiles() {
+      if (dayTilesWired) return;
+      const strip = document.getElementById('trip-date-strip');
+      if (!strip) return;
+      dayTilesWired = true;
+      document.querySelectorAll('.day-tiles-size-toggle button').forEach(btn => {
+        btn.addEventListener('click', () => setDayTileSize(btn.getAttribute('data-tile-size')));
+      });
+      // Drag to slide (mouse/pen; touch scrolls natively). A real drag
+      // suppresses the click that would otherwise select a day.
+      let drag = null;
+      strip.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' || e.button > 0) return;
+        drag = { x: e.clientX, left: strip.scrollLeft, moved: false };
+      });
+      strip.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        if (!drag.moved && Math.abs(dx) > 6) {
+          drag.moved = true;
+          strip.classList.add('dragging');
+          try { strip.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        if (drag.moved) strip.scrollLeft = drag.left - dx;
+      });
+      const endDrag = () => {
+        if (!drag) return;
+        const wasDrag = drag.moved;
+        drag = null;
+        strip.classList.remove('dragging');
+        if (wasDrag) {
+          strip.setAttribute('data-suppress-click', '1');
+          setTimeout(() => strip.removeAttribute('data-suppress-click'), 80);
+        }
+      };
+      strip.addEventListener('pointerup', endDrag);
+      strip.addEventListener('pointercancel', endDrag);
+      strip.addEventListener('click', (e) => {
+        if (strip.getAttribute('data-suppress-click')) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+      // Arrow keys move between days (selection follows focus).
+      strip.addEventListener('keydown', (e) => {
+        const keys = { ArrowLeft: -1, ArrowRight: 1 };
+        let idx = TRIP_DATES.findIndex(t => t.id === state.selectedDate);
+        if (e.key in keys) idx += keys[e.key];
+        else if (e.key === 'Home') idx = 0;
+        else if (e.key === 'End') idx = TRIP_DATES.length - 1;
+        else return;
+        e.preventDefault();
+        idx = Math.min(TRIP_DATES.length - 1, Math.max(0, idx));
+        selectTripDate(TRIP_DATES[idx].id);
+        const tile = strip.querySelector(`button[data-date="${TRIP_DATES[idx].id}"]`);
+        if (tile) tile.focus({ preventScroll: true });
+      });
+      // Rotation / window resize: re-center only on a real width change
+      // (mobile URL-bar show/hide changes height, not width).
+      let lastStripWidth = strip.clientWidth || 0;
+      window.addEventListener('resize', () => {
+        const w = strip.clientWidth || 0;
+        if (Math.abs(w - lastStripWidth) > 24) {
+          lastStripWidth = w;
+          centerSelectedDayTile(true);
+        }
+      });
+    }
+
     function renderTripDateStrip() {
       const strip = document.getElementById('trip-date-strip');
+      wireDayTiles();
+      strip.setAttribute('data-tile-size', state.dayTileSize);
+      document.querySelectorAll('.day-tiles-size-toggle button').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.getAttribute('data-tile-size') === state.dayTileSize));
+      });
       strip.innerHTML = TRIP_DATES.map(t => {
         const dp = dayPlan(t.id);
         const count = dp.segments.morning.length + dp.segments.afternoon.length + dp.segments.evening.length;
         const hasMeal = !!(dp.lunchAnchor || dp.dinnerAnchor);
         const active = t.id === state.selectedDate;
         const isToday = t.id === budapestTodayId();
+        const stops = count ? `${count} stop${count !== 1 ? 's' : ''}` : (hasMeal ? 'dinner' : '');
         return `
           <button type="button" data-date="${t.id}" aria-pressed="${active}" ${isToday ? 'aria-current="date"' : ''}
-                  class="px-2.5 py-2 min-w-[64px] min-h-[52px] rounded-xl border text-center shrink-0 transition ${active ? 'bg-slate-900 text-white border-slate-900 shadow' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
+                  aria-label="${tripDayLabel(t.id)}, ${t.full}, ${t.city}${stops ? `, ${stops}` : ''}${isToday ? ', today' : ''}"
+                  class="day-tile px-2.5 py-2 rounded-xl border text-center shrink-0 ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
             <div class="text-[10px] font-bold uppercase tracking-wide ${active ? 'text-amber-300' : 'text-amber-700'} leading-tight">${tripDayLabel(t.id)}</div>
-            <div class="text-sm font-extrabold leading-tight">${t.label}</div>
-            <div class="text-[10px] ${active ? 'text-slate-300' : 'text-slate-400'} leading-tight">${t.dow} · ${t.city}${count ? ` · ${count} stop${count !== 1 ? 's' : ''}` : (hasMeal ? ' · dinner' : '')}</div>
+            <div class="day-tile-date text-sm font-extrabold leading-tight">${t.label}</div>
+            <div class="day-tile-meta text-[10px] ${active ? 'text-slate-300' : 'text-slate-400'} leading-tight">${t.dow}<span class="tile-city"> · ${t.city}</span>${stops ? `<span class="tile-stops"> · ${stops}</span>` : ''}</div>
             ${isToday ? '<div><span class="today-badge">Today</span></div>' : ''}
           </button>`;
       }).join('');
       strip.querySelectorAll('button').forEach(btn => {
         btn.addEventListener('click', () => selectTripDate(btn.getAttribute('data-date')));
       });
+      const dots = document.getElementById('trip-date-dots');
+      if (dots) {
+        dots.innerHTML = TRIP_DATES.map(t => `
+          <button type="button" data-dot-date="${t.id}" aria-current="${t.id === state.selectedDate}"
+                  aria-label="Go to ${t.full}, ${t.city}"></button>`).join('');
+        dots.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => selectTripDate(btn.getAttribute('data-dot-date')));
+        });
+      }
+      // Center after layout so tile widths (incl. the expanded selected
+      // tile) are real; rAF where available, immediate otherwise.
+      if (window.requestAnimationFrame) window.requestAnimationFrame(() => centerSelectedDayTile());
+      else centerSelectedDayTile();
     }
 
     function renderCalendarModal() {

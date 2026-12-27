@@ -1506,11 +1506,14 @@
     //     before the 11 AM Riding School (interior too rushed);
     //     Leopold/MQ dropped from Dec 29 afternoon (backtracking
     //     after Schönbrunn; still in Places as optional).
-    const PLAN_SEED_VERSION = 17;
+    // v18: group wants Leopold Museum — restored Dec 29 late
+    //     afternoon after Schönbrunn, before Glacis dinner (MQ is
+    //     5 min from Glacis; Leopold open til 6 PM holiday week).
+    const PLAN_SEED_VERSION = 18;
 
     // One-time removals applied by mergeSeededPlan on version upgrade:
     // stops that were seeded in an earlier version and later dropped.
-    const REMOVED_SEED_STOPS = { '2026-12-26': ['63'], '2026-12-28': ['v_naschmarkt'], '2026-12-29': ['v_secession', 'v_spanish_riding', 'v_leopold', 'v_mq'] };
+    const REMOVED_SEED_STOPS = { '2026-12-26': ['63'], '2026-12-28': ['v_naschmarkt'], '2026-12-29': ['v_secession', 'v_spanish_riding'] };
 
     function seedGraceTripDays() {
       const d = {};
@@ -1549,7 +1552,7 @@
       // NENI shakshuka — stalls confirmed open Tue), Meinklang lunch,
       // Schönbrunn afternoon + market, Leopold/MQ before Glacis.
       d['2026-12-29'].segments.morning = ['v_naschmarkt', 'v_urbanek', 'v_neni_naschmarkt'];
-      d['2026-12-29'].segments.afternoon = ['v_schonbrunn'];
+      d['2026-12-29'].segments.afternoon = ['v_schonbrunn', 'v_leopold', 'v_mq'];
       d['2026-12-29'].segments.evening = ['v_rbar'];
       // Dec 30: no stops — 6:50 AM flight, airport taxi ~4:45-5:00 AM
       // (carried in the day note, not as a stop).
@@ -3882,7 +3885,7 @@
       { id: 'v_schonbrunn', num: 'V31', city: 'Vienna', title: 'Schönbrunn Palace & Gardens', neighborhood: 'Hietzing (13th)', category: 'Sights & History', address: 'Schönbrunner Schloßstraße 47, 1130', lat: 48.1845, lng: 16.3122, hours: daily('8:30 AM–5:30 PM (palace); market 10 AM–7 PM'), hoursNote: 'Book a timed palace entry; Christmas market 10 AM–7 PM.', summary: 'Habsburg summer palace, gardens and Christmas market — Dec 29 afternoon.' },
       { id: 'v_belvedere', num: 'V32', city: 'Vienna', title: 'Upper Belvedere', neighborhood: 'Landstraße (3rd)', category: 'Museums & Art', address: 'Prinz Eugen-Straße 27, 1030', lat: 48.1915, lng: 16.3809, hours: daily('9 AM–7 PM'), hoursNote: 'Book an entry slot; Christmas market to 9 PM.', summary: 'Klimt’s Kiss and Austrian art in a baroque palace near the hotel — Dec 27 afternoon.' },
       { id: 'v_khm', num: 'V33', city: 'Vienna', title: 'Kunsthistorisches Museum', neighborhood: 'Innere Stadt (1st)', category: 'Museums & Art', address: 'Burgring 5, 1010', lat: 48.2038, lng: 16.3618, hours: daily('10 AM–6 PM'), hoursNote: 'Open Mondays too (Dec 28); reserved timed slot required.', summary: 'Old Masters (Bruegel, Vermeer) in a Ringstrasse palace-museum — Dec 28 afternoon, book a timed slot.' },
-      { id: 'v_leopold', num: 'V34', city: 'Vienna', title: 'Leopold Museum', neighborhood: 'Neubau (7th)', category: 'Museums & Art', address: 'Museumsplatz 1, 1070', lat: 48.2023, lng: 16.3585, hours: daily('10 AM–6 PM'), hoursNote: 'Open Tuesdays too (Dec 29).', summary: 'Schiele and Klimt in MuseumsQuartier — optional if energy remains Dec 29 (open Tue holiday week).' },
+      { id: 'v_leopold', num: 'V34', city: 'Vienna', title: 'Leopold Museum', neighborhood: 'Neubau (7th)', category: 'Museums & Art', address: 'Museumsplatz 1, 1070', lat: 48.2023, lng: 16.3585, hours: daily('10 AM–6 PM'), hoursNote: 'Open Tuesdays too (Dec 29).', summary: 'Schiele and Klimt in MuseumsQuartier — Dec 29 late afternoon after Schönbrunn, before Glacis (open til 6 PM holiday week).' },
       { id: 'v_albertina', num: 'V35', city: 'Vienna', title: 'Albertina', neighborhood: 'Innere Stadt (1st)', category: 'Museums & Art', address: 'Albertinaplatz 1, 1010', lat: 48.2047, lng: 16.3682, hours: daily('10 AM–6 PM'), summary: 'Graphic-arts collection and modern masters above the Opera.' },
       { id: 'v_stephansdom', num: 'V36', city: 'Vienna', title: 'Stephansdom', neighborhood: 'Innere Stadt (1st)', category: 'Sights & History', address: 'Stephansplatz 3, 1010', lat: 48.2084, lng: 16.3735, hours: hDays('9–11:30 AM & 1–4:30 PM; towers 9 AM–7 PM', [], { Sun: '1–4:30 PM; towers 9 AM–7 PM' }), hoursNote: 'Cathedral sightseeing pauses around services; towers 9 AM–7 PM. Rathaus/Stephansplatz Christmas markets end Dec 26.', summary: 'Gothic cathedral at the city’s center — Dec 27 afternoon (Sunday sightseeing from 1 PM).' },
       { id: 'v_hofburg', num: 'V37', city: 'Vienna', title: 'Hofburg (Imperial Apartments & Sisi Museum)', neighborhood: 'Innere Stadt (1st)', category: 'Sights & History', address: 'Michaelerplatz, 1010', lat: 48.2065, lng: 16.3665, hours: daily('9 AM–5:30 PM'), summary: 'Imperial winter palace complex — Dec 28 morning exterior/Michaelerplatz before the 11 AM Riding School; interior is too rushed before the performance.' },

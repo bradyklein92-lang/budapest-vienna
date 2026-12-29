@@ -1509,11 +1509,15 @@
     // v18: group wants Leopold Museum — restored Dec 29 late
     //     afternoon after Schönbrunn, before Glacis dinner (MQ is
     //     5 min from Glacis; Leopold open til 6 PM holiday week).
-    const PLAN_SEED_VERSION = 18;
+    // v19: Dec 29 reflow per Brady Dec 29 — Leopold/main sights
+    //     already done, Schönbrunn dropped. Naschmarkt crawl +
+    //     Meinklang late morning, Glacis Beisl lunch, Secession
+    //     after lunch, Neubau/Spittelberg hood walk. Dinner TBD.
+    const PLAN_SEED_VERSION = 19;
 
     // One-time removals applied by mergeSeededPlan on version upgrade:
     // stops that were seeded in an earlier version and later dropped.
-    const REMOVED_SEED_STOPS = { '2026-12-26': ['63'], '2026-12-28': ['v_naschmarkt'], '2026-12-29': ['v_secession', 'v_spanish_riding'] };
+    const REMOVED_SEED_STOPS = { '2026-12-26': ['63'], '2026-12-28': ['v_naschmarkt'], '2026-12-29': ['v_spanish_riding', 'v_schonbrunn', 'v_leopold', 'v_mq'] };
 
     function seedGraceTripDays() {
       const d = {};
@@ -1546,13 +1550,12 @@
       d['2026-12-28'].segments.morning = ['v_joseph_brot', 'v_hofburg', 'v_spanish_riding'];
       d['2026-12-28'].segments.afternoon = ['v_khm'];
       d['2026-12-28'].segments.evening = ['v_bitzinger'];
-      d['2026-12-29'].lunchAnchor = { label: 'Meinklang (~12:30 PM)', lat: 48.1938, lng: 16.3612, city: 'Vienna', address: 'Franzensgasse 2' };
-      d['2026-12-29'].dinnerAnchor = { label: 'Glacis Beisl (8:00 PM)', lat: 48.2033, lng: 16.3571, city: 'Vienna', address: 'Breite Gasse 4, 1070' };
-      // Dec 29: Naschmarkt foodie crawl morning (Urbanek Mangalitsa,
-      // NENI shakshuka — stalls confirmed open Tue), Meinklang lunch,
-      // Schönbrunn afternoon + market, Leopold/MQ before Glacis.
-      d['2026-12-29'].segments.morning = ['v_naschmarkt', 'v_urbanek', 'v_neni_naschmarkt'];
-      d['2026-12-29'].segments.afternoon = ['v_schonbrunn', 'v_leopold', 'v_mq'];
+      d['2026-12-29'].lunchAnchor = { label: 'Glacis Beisl lunch (~1:00 PM)', lat: 48.2033, lng: 16.3571, city: 'Vienna', address: 'Breite Gasse 4, 1070' };
+      // Dec 29 (v19): Naschmarkt crawl + Meinklang late morning,
+      // Glacis lunch, Secession after lunch, Neubau hood walk.
+      // Schönbrunn/Leopold/MQ dropped (already done / skipped).
+      d['2026-12-29'].segments.morning = ['v_naschmarkt', 'v_urbanek', 'v_neni_naschmarkt', 'v_meinklang'];
+      d['2026-12-29'].segments.afternoon = ['v_secession', 'v_neubau_walk'];
       d['2026-12-29'].segments.evening = ['v_rbar'];
       // Dec 30: no stops — 6:50 AM flight, airport taxi ~4:45-5:00 AM
       // (carried in the day note, not as a stop).
@@ -1613,6 +1616,13 @@
         // becomes Baltazár. A user-set different lunch is left alone.
         if (t.id === '2026-12-26' && dst.lunchAnchor && (/belv/i.test(dst.lunchAnchor.label || '') || (/baltaz/i.test(dst.lunchAnchor.label || '') && /12:30/.test(dst.lunchAnchor.label || '')))) {
           dst.lunchAnchor = src.lunchAnchor; changed = true;
+        }
+        // v19 one-time swap: Dec 29 Glacis moves dinner -> lunch;
+        // Meinklang becomes a late-morning stop, dinner is TBD.
+        if (t.id === '2026-12-29' && previousVersion < 19) {
+          dst.lunchAnchor = src.lunchAnchor;
+          if (dst.dinnerAnchor && /glacis/i.test(dst.dinnerAnchor.label || '')) dst.dinnerAnchor = null;
+          changed = true;
         }
         // One-time removal of stops dropped from the seed (v9: Ice Rink
         // on Dec 26) so saved/cloud state loses them too. Runs before the
@@ -3855,15 +3865,15 @@
       { id: 'v_alles_wurscht', num: 'V1', city: 'Vienna', title: 'Alles Wurscht', neighborhood: 'Innere Stadt (1st)', category: 'Food & Markets', address: 'Börseplatz 1, 1010', lat: 48.2144, lng: 16.3667, hours: hDays('11:30 AM–8 PM', ['Sun']), summary: 'Grace’s Dec 28 lunch pick near the Ring — sausage-focused spot, closed Sundays.' },
       { id: 'v_joseph_brot', num: 'V2', city: 'Vienna', title: 'Joseph Brot', neighborhood: 'Landstraße (3rd)', category: 'Cafés & Bars', address: 'Landstraßer Hauptstraße 4, 1030', lat: 48.2056, lng: 16.3861, hours: daily('7:30 AM–5 PM'), hoursNote: 'Opens 7:30 AM daily; Sunday to 5 PM, weekday closing may be later — check.', summary: 'Bakery-café a short walk from the Imperial Riding School — Dec 28 morning start.' },
       { id: 'v_oboufes', num: 'V3', city: 'Vienna', title: 'O boufés', neighborhood: 'Innere Stadt (1st)', category: 'Cafés & Bars', address: 'Dominikanerbastei 17, 1010', lat: 48.2108, lng: 16.3799, hours: hDays('6–11:30 PM', ['Sun', 'Mon']), hoursNote: 'Tue–Sat evenings, plus a special Christmas-Sunday opening Dec 27.', summary: 'Natural-wine bar/restaurant on the Dominikanerbastei; normally closed Sun–Mon.' },
-      { id: 'v_meinklang', num: 'V4', city: 'Vienna', title: 'Meinklang', neighborhood: 'Wieden & Margareten (4th/5th)', category: 'Cafés & Bars', address: 'Franzensgasse 2', lat: 48.1938, lng: 16.3612, hours: hDays('9 AM–10 PM', ['Mon'], { Sun: '9 AM–2 PM' }), summary: 'Biodynamic wine bar and shop near the Naschmarkt — Dec 29 lunch; closed Mondays.' },
+      { id: 'v_meinklang', num: 'V4', city: 'Vienna', title: 'Meinklang', neighborhood: 'Wieden & Margareten (4th/5th)', category: 'Cafés & Bars', address: 'Franzensgasse 2', lat: 48.1938, lng: 16.3612, hours: hDays('9 AM–10 PM', ['Mon'], { Sun: '9 AM–2 PM' }), summary: 'Biodynamic wine bar and shop near the Naschmarkt — Dec 29 late-morning glass before Glacis lunch; closed Mondays.' },
       { id: 'v_mast', num: 'V5', city: 'Vienna', title: 'MAST', neighborhood: 'Alsergrund (9th)', category: 'Cafés & Bars', address: 'Porzellangasse 53, 1090', lat: 48.2250, lng: 16.3616, hours: hDays('5–11 PM', ['Mon', 'Tue']), hoursNote: 'Wed–Sun evenings; exact hours unverified — check.', summary: 'Natural-wine bar in the 9th; closed Mon–Tue, so Sunday is the window.' },
       { id: 'v_cafe_kandl', num: 'V6', city: 'Vienna', title: 'Café Kandl', neighborhood: 'Neubau (7th)', category: 'Cafés & Bars', address: 'Kandlgasse 12, 1070', lat: 48.2028, lng: 16.3442, hours: hDays('6–11 PM', ['Sun', 'Mon']), hoursNote: 'Tue–Sat evenings; exact hours unverified — check.', summary: 'Wine-focused café in Neubau; closed Sun–Mon.' },
       { id: 'v_vinifero', num: 'V7', city: 'Vienna', title: 'Vinifero', neighborhood: 'Leopoldstadt (2nd)', category: 'Cafés & Bars', address: 'Karmeliterplatz 2, 1020', lat: 48.2158, lng: 16.3795, hours: hDays('5–11 PM', ['Sun', 'Mon']), summary: 'Wine bar by the Karmelitermarkt; Tue–Sat evenings only.' },
       { id: 'v_balthasar', num: 'V8', city: 'Vienna', title: 'Balthasar', neighborhood: 'Leopoldstadt (2nd)', category: 'Cafés & Bars', address: 'Praterstraße 38, 1020', lat: 48.2147, lng: 16.3850, hours: hDays('7:30 AM–7 PM', ['Sun'], { Sat: 'Hours unverified — check' }), hoursNote: 'Mon–Fri 7:30 AM–7 PM; closed Sunday, Saturday unverified.', summary: 'Coffee spot on Praterstraße for a weekday morning.' },
       { id: 'v_caffecouture', num: 'V9', city: 'Vienna', title: 'CaffèCouture', neighborhood: 'Innere Stadt (1st)', category: 'Cafés & Bars', address: 'Freyung 2, 1010', lat: 48.2109, lng: 16.3658, hours: daily('8 AM–6 PM'), hoursNote: 'Open daily; exact hours unverified — check.', summary: 'Specialty coffee by the Freyung in the old town.' },
-      { id: 'v_rbar', num: 'V10', city: 'Vienna', title: 'R&BAR', neighborhood: 'Neubau (7th)', category: 'Cafés & Bars', address: 'Lindengasse 1, 1070', lat: 48.2013, lng: 16.3549, hours: hDays('4 PM–12 AM', ['Sun']), summary: 'Cocktail bar near MuseumsQuartier — Dec 29 evening after Glacis Beisl; closed Sundays.' },
+      { id: 'v_rbar', num: 'V10', city: 'Vienna', title: 'R&BAR', neighborhood: 'Neubau (7th)', category: 'Cafés & Bars', address: 'Lindengasse 1, 1070', lat: 48.2013, lng: 16.3549, hours: hDays('4 PM–12 AM', ['Sun']), summary: 'Cocktail bar near MuseumsQuartier — Dec 29 evening option; closed Sundays.' },
       { id: 'v_vollpension', num: 'V11', city: 'Vienna', title: 'Vollpension', neighborhood: 'Innere Stadt (1st)', category: 'Cafés & Bars', address: 'Johannesgasse 4A, 1010', lat: 48.2050, lng: 16.3723, hours: daily('8 AM–6 PM'), summary: 'Intergenerational café famous for cakes baked by grandmothers; open daily.' },
-      { id: 'v_glacis_beisl', num: 'V12', city: 'Vienna', title: 'Glacis Beisl', neighborhood: 'Neubau (7th)', category: 'Food & Markets', address: 'Breite Gasse 4, 1070', lat: 48.2033, lng: 16.3571, hours: daily('12 PM–12 AM'), summary: 'Beisl in the MuseumsQuartier — Dec 29 dinner at 8 PM; open daily noon to midnight.' },
+      { id: 'v_glacis_beisl', num: 'V12', city: 'Vienna', title: 'Glacis Beisl', neighborhood: 'Neubau (7th)', category: 'Food & Markets', address: 'Breite Gasse 4, 1070', lat: 48.2033, lng: 16.3571, hours: daily('12 PM–12 AM'), summary: 'Beisl in the MuseumsQuartier — Dec 29 lunch ~1 PM; open daily noon to midnight, weekday lunch menu til 3 PM.' },
       { id: 'v_pigalle', num: 'V13', city: 'Vienna', title: 'Pigalle', neighborhood: 'Leopoldstadt (2nd)', category: 'Cafés & Bars', address: 'Praterstraße 9, 1020', lat: 48.2128, lng: 16.3805, hours: hDays('6 PM–12 AM', [], { Sun: '6 PM–12 AM (unverified — check)', Mon: '6 PM–12 AM (unverified — check)' }), hoursNote: 'Evenings from 6 PM; Sunday/Monday opening unverified — check.', summary: 'Bar on Praterstraße — Dec 27 evening after Skopik & Lohn.' },
       { id: 'v_coffee_pirates', num: 'V14', city: 'Vienna', title: 'CoffeePirates', neighborhood: 'Alsergrund (9th)', category: 'Cafés & Bars', address: 'Spitalgasse 17, 1090', lat: 48.2174, lng: 16.3512, hours: daily('8 AM–8 PM'), hoursNote: 'Open daily; exact hours unverified — check.', summary: 'Specialty coffee near the university/Alsergrund.' },
       { id: 'v_leo', num: 'V15', city: 'Vienna', title: 'Leo Würstelstand', neighborhood: 'Döbling (19th)', category: 'Food & Markets', address: 'Döblinger Gürtel 2, 1190', lat: 48.2318, lng: 16.3575, hours: daily('10 AM–4 AM'), hoursNote: 'Open daily late; exact hours unverified — check.', summary: 'Legendary sausage stand — Grace’s sheet alternative (“Leo’s”) to Ferhat for Dec 27 lunch, or a late-night stop.' },
@@ -3885,7 +3895,7 @@
       { id: 'v_schonbrunn', num: 'V31', city: 'Vienna', title: 'Schönbrunn Palace & Gardens', neighborhood: 'Hietzing (13th)', category: 'Sights & History', address: 'Schönbrunner Schloßstraße 47, 1130', lat: 48.1845, lng: 16.3122, hours: daily('8:30 AM–5:30 PM (palace); market 10 AM–7 PM'), hoursNote: 'Book a timed palace entry; Christmas market 10 AM–7 PM.', summary: 'Habsburg summer palace, gardens and Christmas market — Dec 29 afternoon.' },
       { id: 'v_belvedere', num: 'V32', city: 'Vienna', title: 'Upper Belvedere', neighborhood: 'Landstraße (3rd)', category: 'Museums & Art', address: 'Prinz Eugen-Straße 27, 1030', lat: 48.1915, lng: 16.3809, hours: daily('9 AM–7 PM'), hoursNote: 'Book an entry slot; Christmas market to 9 PM.', summary: 'Klimt’s Kiss and Austrian art in a baroque palace near the hotel — Dec 27 afternoon.' },
       { id: 'v_khm', num: 'V33', city: 'Vienna', title: 'Kunsthistorisches Museum', neighborhood: 'Innere Stadt (1st)', category: 'Museums & Art', address: 'Burgring 5, 1010', lat: 48.2038, lng: 16.3618, hours: daily('10 AM–6 PM'), hoursNote: 'Open Mondays too (Dec 28); reserved timed slot required.', summary: 'Old Masters (Bruegel, Vermeer) in a Ringstrasse palace-museum — Dec 28 afternoon, book a timed slot.' },
-      { id: 'v_leopold', num: 'V34', city: 'Vienna', title: 'Leopold Museum', neighborhood: 'Neubau (7th)', category: 'Museums & Art', address: 'Museumsplatz 1, 1070', lat: 48.2023, lng: 16.3585, hours: daily('10 AM–6 PM'), hoursNote: 'Open Tuesdays too (Dec 29).', summary: 'Schiele and Klimt in MuseumsQuartier — Dec 29 late afternoon after Schönbrunn, before Glacis (open til 6 PM holiday week).' },
+      { id: 'v_leopold', num: 'V34', city: 'Vienna', title: 'Leopold Museum', neighborhood: 'Neubau (7th)', category: 'Museums & Art', address: 'Museumsplatz 1, 1070', lat: 48.2023, lng: 16.3585, hours: daily('10 AM–6 PM'), hoursNote: 'Open Tuesdays too (Dec 29).', summary: 'Schiele and Klimt in MuseumsQuartier — open til 6 PM holiday week (already done this trip).' },
       { id: 'v_albertina', num: 'V35', city: 'Vienna', title: 'Albertina', neighborhood: 'Innere Stadt (1st)', category: 'Museums & Art', address: 'Albertinaplatz 1, 1010', lat: 48.2047, lng: 16.3682, hours: daily('10 AM–6 PM'), summary: 'Graphic-arts collection and modern masters above the Opera.' },
       { id: 'v_stephansdom', num: 'V36', city: 'Vienna', title: 'Stephansdom', neighborhood: 'Innere Stadt (1st)', category: 'Sights & History', address: 'Stephansplatz 3, 1010', lat: 48.2084, lng: 16.3735, hours: hDays('9–11:30 AM & 1–4:30 PM; towers 9 AM–7 PM', [], { Sun: '1–4:30 PM; towers 9 AM–7 PM' }), hoursNote: 'Cathedral sightseeing pauses around services; towers 9 AM–7 PM. Rathaus/Stephansplatz Christmas markets end Dec 26.', summary: 'Gothic cathedral at the city’s center — Dec 27 afternoon (Sunday sightseeing from 1 PM).' },
       { id: 'v_hofburg', num: 'V37', city: 'Vienna', title: 'Hofburg (Imperial Apartments & Sisi Museum)', neighborhood: 'Innere Stadt (1st)', category: 'Sights & History', address: 'Michaelerplatz, 1010', lat: 48.2065, lng: 16.3665, hours: daily('9 AM–5:30 PM'), summary: 'Imperial winter palace complex — Dec 28 morning exterior/Michaelerplatz before the 11 AM Riding School; interior is too rushed before the performance.' },
@@ -3898,7 +3908,8 @@
       { id: 'v_hundertwasser', num: 'V42', city: 'Vienna', title: 'Hundertwasserhaus', neighborhood: 'Landstraße (3rd)', category: 'Architecture & Walks', address: 'Kegelgasse 36-38, 1030', lat: 48.2072, lng: 16.3942, hours: ALL_24H, hoursNote: 'Exterior only — residents’ building.', summary: 'Hundertwasser’s colorful, uneven apartment house; view from outside.' },
       { id: 'v_karlskirche', num: 'V43', city: 'Vienna', title: 'Karlskirche', neighborhood: 'Wieden (4th)', category: 'Sights & History', address: 'Karlsplatz, 1040', lat: 48.1982, lng: 16.3715, hours: hDays('9 AM–6 PM', [], { Sun: '11:30 AM–7 PM' }), summary: 'Baroque domed church on Karlsplatz with a panorama lift to the frescoes.' },
       { id: 'v_opera', num: 'V44', city: 'Vienna', title: 'Vienna State Opera', neighborhood: 'Innere Stadt (1st)', category: 'Music & Culture', address: 'Opernring 2, 1010', lat: 48.2030, lng: 16.3691, hours: daily('Guided tours — times unverified, check'), hoursNote: 'Tour times unverified — check before going.', summary: 'The Ringstrasse opera house; guided tours run on performance days.' },
-      { id: 'v_secession', num: 'V45', city: 'Vienna', title: 'Secession Building', neighborhood: 'Innere Stadt (1st)', category: 'Museums & Art', address: 'Friedrichstraße 12, 1010', lat: 48.2007, lng: 16.3659, hours: hDays('10 AM–6 PM', ['Mon']), summary: 'Klimt’s Beethoven Frieze under the golden cabbage dome — Dec 29 afternoon; closed Mondays.' },
+      { id: 'v_secession', num: 'V45', city: 'Vienna', title: 'Secession Building', neighborhood: 'Innere Stadt (1st)', category: 'Museums & Art', address: 'Friedrichstraße 12, 1010', lat: 48.2007, lng: 16.3659, hours: hDays('10 AM–6 PM', ['Mon']), summary: 'Klimt’s Beethoven Frieze under the golden cabbage dome — Dec 29 after Glacis lunch, 30–45 min; closed Mondays.' },
+      { id: 'v_neubau_walk', num: 'V53', city: 'Vienna', title: 'Neubau / Spittelberg hood walk', neighborhood: 'Neubau (7th)', category: 'Architecture & Walks', address: 'Spittelberggasse, 1070', lat: 48.2043, lng: 16.3513, hours: daily('Anytime'), summary: 'Cobbled Biedermeier lanes behind MuseumsQuartier — Spittelberggasse, Stiftgasse, Neubaugasse indie shops and cafés. Dec 29 afternoon after Secession.' },
       { id: 'v_stadtpark', num: 'V46', city: 'Vienna', title: 'Stadtpark', neighborhood: 'Landstraße (3rd)', category: 'Baths & Outdoors', address: 'Stadtpark, 1030', lat: 48.2043, lng: 16.3798, hours: ALL_24H, summary: 'Park between the Ring and the hotel, with the gilded Johann Strauss monument.' },
       { id: 'v_donaukanal', num: 'V47', city: 'Vienna', title: 'Donaukanal (Schwedenplatz)', neighborhood: 'Innere Stadt (1st)', category: 'Baths & Outdoors', address: 'Schwedenplatz, 1010', lat: 48.2117, lng: 16.3780, hours: ALL_24H, summary: 'Danube Canal promenade and street art from Schwedenplatz toward the 2nd district.' },
       { id: 'v_karmelitermarkt', num: 'V48', city: 'Vienna', title: 'Karmelitermarkt', neighborhood: 'Leopoldstadt (2nd)', category: 'Food & Markets', address: 'Karmelitermarkt, 1020', lat: 48.2166, lng: 16.3755, hours: hDays('6 AM–9 PM', ['Sun']), hoursNote: 'Sunday stalls closed; stall hours vary — check.', summary: 'Neighborhood market in Leopoldstadt, near Skopik & Lohn and Vinifero.' },
